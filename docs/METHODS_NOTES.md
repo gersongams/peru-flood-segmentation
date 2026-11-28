@@ -3214,3 +3214,21 @@ recipe, registered here before any result is seen and evaluated once at the end.
 
 **Feeds.** Thesis Ch. IV (future work / improvement plan), Ch. III data section if EMSR936 is
 adopted; paper: limitations / future work.
+**Addendum, same day (deliverable coverage).** The authors asked that the plan explicitly cover
+every option in the deliverable (better datasets, feature engineering, HPO, and another algorithm
+or architecture if nothing improves). Added: a coverage table at the top of the plan; **M3**, U-Net
+trained on a cleaned `peru-train` (drop the chips flagged "doubtful" by `docs/peru_doubtful_chips.md`
+not counting near-cloud blobs: 8 of 753 train chips; 16 if near-cloud blobs are counted; "minor"
+chips kept; `peru-dev` unchanged; a train-only v2 decision to be logged before training); **M7**,
+a fallback if nothing passes the adoption rule by the end of week 2: U-Net++ and DeepLabV3+ with
+the same ResNet-34 encoder through `SMPModelFactory` (config change only; `configs/unet.yaml`
+already uses that factory), a U-Net + TerraMind probability-averaging ensemble (inference only),
+and the week-5 pixel gradient boosting (0.930 ± 0.001 on `peru-dev` with fixed hyperparameters)
+tuned with Optuna on CPU. Budget: main plan 56 runs, 36.3 h, ≈ $32.3 upper bound (≈ $24.5 if
+pruning halves M1's search); M7 adds ≈ $3.4 (6 runs + inference), ≈ $35.7 total upper bound.
+Optuna is not yet in `uv.lock`.
+**Addendum, same day (sprint length).** Each sprint is one week (authors). The three-week calendar
+was replaced by a seven-day plan: two trainings at a time on the 4090 (as in the 2026-10-15
+session) and overnight runs; adoption rule applied on day 5; M7 on day 6 if needed; one-time test
+evaluation on day 6. Priority if time runs short: M1, M3/M4, M6, M5, then M2 (highest risk; moves
+to the next sprint if unfinished). The 16-chip M3 variant runs only if time allows.
