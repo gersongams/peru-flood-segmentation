@@ -149,7 +149,10 @@ def open_study(args) -> optuna.Study:
     args.out.mkdir(parents=True, exist_ok=True)
     return optuna.create_study(
         study_name=f"m1_{args.model}",
-        storage=f"sqlite:///{args.out}/optuna_{args.model}.db",
+        # Two search processes may share the study file, so SQLite waits for the lock.
+        storage=optuna.storages.RDBStorage(
+            f"sqlite:///{args.out}/optuna_{args.model}.db", engine_kwargs={"connect_args": {"timeout": 120}}
+        ),
         direction="maximize",
         sampler=optuna.samplers.TPESampler(seed=0),
         pruner=optuna.pruners.MedianPruner(
@@ -162,11 +165,15 @@ def open_study(args) -> optuna.Study:
 def search(args) -> None:
     space = SPACES[args.model]
     study = open_study(args)
-    for t in study.get_trials(states=(TrialState.RUNNING,)):  # left over from an interrupted driver
-        study.tell(t.number, state=TrialState.FAIL)
+    if args.reset_running:  # trials left over from an interrupted driver (no other worker running)
+        for t in study.get_trials(states=(TrialState.RUNNING,)):
+            study.tell(t.number, state=TrialState.FAIL)
     while True:
-        counted = study.get_trials(states=(TrialState.COMPLETE, TrialState.PRUNED))
-        if len(counted) >= args.n_trials:
+        started = study.get_trials(states=(TrialState.COMPLETE, TrialState.PRUNED, TrialState.RUNNING))
+        if len(started) >= args.n_trials:
+            break
+        if args.deadline and time.time() > args.deadline:
+            print("deadline reached: no new trial", flush=True)
             break
         trial = study.ask()
         params = {
@@ -280,6 +287,8 @@ def main() -> None:
         p.add_argument("extra", nargs="*", help="extra terratorch arguments, after --")
     p = sub.choices["search"]
     p.add_argument("--n-trials", type=int, required=True)
+    p.add_argument("--deadline", type=float, help="Unix time after which no new trial starts")
+    p.add_argument("--reset-running", action="store_true")
     p.add_argument("--startup-trials", type=int, default=5, help="finished trials before pruning starts")
     p.add_argument("--warmup-epochs", type=int, default=10, help="epochs of a trial before it can be pruned")
     p = sub.choices["fixed"]
