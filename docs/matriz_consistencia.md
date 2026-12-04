@@ -8,6 +8,10 @@ Versión simplificada para la entrega de la semana 7 (problema, objetivos, hipó
 por hipótesis e indicadores, una página):
 [`entregables/matriz_consistencia/matriz_consistencia_simplificada.pdf`](../entregables/matriz_consistencia/matriz_consistencia_simplificada.pdf).
 
+Versión 2, reorganizada según la guía del curso para formular objetivos, hipótesis y variables
+(una hipótesis de una sola idea por objetivo, variables por fila):
+[`matriz_consistencia_v2.md`](matriz_consistencia_v2.md).
+
 ## 1. Contenido
 
 - **Tabla A. Matriz de consistencia.** Plantilla de la Guía N°2 EPG-UNI (p. 27): problema de

@@ -3157,3 +3157,49 @@ results known); §9.1 is reordered around model chosen → label-free alternativ
 working application. HE3 stays pending. The same emphasis should be carried into the thesis
 Introducción, §3.2 and Chapter IV when they are written.
 
+
+## 2026-12-04: Consistency matrix, version 2 (course guide on objectives, hypotheses and variables)
+
+**What and why.** The teacher distributed two documents: a guide on formulating objectives,
+hypotheses and variables (10 pp.) and the session 10 slides on the consistency matrix and
+variables in AI projects (25 slides). Neither comments on this thesis; the changes come from
+checking Chapter I §1.2–1.4 and Anexos 1–2 against them. Deliverable:
+`entregables/matriz_consistencia/matriz_consistencia_v2.{tex,pdf}` (2 pages), notes and change
+table in `docs/matriz_consistencia_v2.md`, branch `avance-matriz-consistencia-v2`.
+
+**Method.** The existing claims (1a–3 of the traceability matrix) were split, not rewritten:
+one specific objective and one single-claim hypothesis per row, each with its own independent
+variable (with levels), dependent variable, control variables, indicator and contrast criterion.
+HE1 = claim 1b (drop of water IoU from Sen1Floods11 to Peru, foundation models vs U-Net);
+HE2 = claim 2b, first part (adapted vs unadapted model, paired IoU difference, peru-test 172
+chips and peru-2017-test 101 chips); HE3 = claim 2c, ECE part (temperature scaling and ensemble
+vs uncalibrated); HE4 = old HE3, time part (median of 3 runs ≤ 15 min in each of 6 tiles, no
+independent variable). Direction and criteria are unchanged. Moved out of the hypotheses and
+kept as reported results: 1a (no difference on Sen1Floods11), "adapted stays below Peru-trained",
+the three training regimes (model selection), 2a (error strata, exploratory), T > 1,
+AUROC > 0.5, and RF1–RF7 compliance (now an admissibility condition for HE4). The general
+objective keeps "Desarrollar un sistema" (the teacher's 2026-11-12 framing) and adds the property
+"mapas confiables", defined by three dimensions: accuracy, calibration, timeliness. A section
+lists the out-of-sample plan the slides ask for (transfer, spatial blocks, 2017 event, frozen
+configurations, distribution shift).
+
+**Alternatives.** (a) A new general hypothesis on a single global property, as guide §5 prefers:
+not written, because the test results are known and it would be post hoc; left to the authors.
+The matrix keeps the original general hypothesis content as four sentences with a declared joint
+criterion (guide §6 allows several dependent variables with a defined joint criterion).
+(b) Keeping AUROC > 0.5 as a fifth hypothesis: rejected to stay within the 2–4 specific
+objectives the slides suggest. (c) Three specific objectives: would require merging two
+properties in one hypothesis again.
+
+**Checks.** The PDF compiles with XeLaTeX (2 pages, no overfull boxes). Chip counts and criteria
+were copied from `matriz_consistencia.tex` (verified 2026-10-28) and
+`docs/system_evaluation_protocol.md` §2. No new number was computed.
+
+**Caveats.** The reorganisation is made after the test results; if adopted, Chapter I must say
+so. The HE1 criterion (difference of drops) was not in the initial plan (see the 2026-10
+"HE1b wording" note). The 15-minute threshold still has no justification beyond being an
+authors' requirement. The thesis (Chapter I, Anexos 1–2, Chapter III §3.3) still has the
+previous structure.
+
+**Feeds:** course deliverable; thesis Chapter I §1.2–1.4, Anexos 1–2 and Chapter III §3.3 if the
+authors adopt it.
