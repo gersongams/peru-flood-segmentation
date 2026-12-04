@@ -2,6 +2,7 @@
 # Run ON the pod after scripts/cloud/sync_data.sh has copied repo.bundle and data.
 # Checks out the bundled commit (the GitHub repo is private, so no clone) and installs it.
 #   bash /workspace/setup_pod.sh <commit>
+#   REF=<branch> bash /workspace/setup_pod.sh <commit>   # when the bundle holds a branch other than main
 set -euo pipefail
 COMMIT=${1:?usage: setup_pod.sh <commit>}
 ROOT=/workspace/peru-flood-segmentation
@@ -14,7 +15,7 @@ export UV_CACHE_DIR=/root/.cache/uv UV_PROJECT_ENVIRONMENT=/root/venv HF_HOME=/w
 
 [ -d "$ROOT/.git" ] || git init -q "$ROOT"  # data/ may already be there
 cd "$ROOT"
-git fetch -q /workspace/repo.bundle main
+git fetch -q /workspace/repo.bundle "${REF:-main}"
 git checkout -q --detach "$COMMIT"
 git status --short | head
 uv sync --frozen

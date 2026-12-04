@@ -3232,3 +3232,53 @@ was replaced by a seven-day plan: two trainings at a time on the 4090 (as in the
 session) and overnight runs; adoption rule applied on day 5; M7 on day 6 if needed; one-time test
 evaluation on day 6. Priority if time runs short: M1, M3/M4, M6, M5, then M2 (highest risk; moves
 to the next sprint if unfinished). The 16-chip M3 variant runs only if time allows.
+
+## 2026-12-04: Sprint action M1, Bayesian hyperparameter search on Peru data (registered before the runs)
+
+**What and why.** The teacher asked that the sprint plan's M1 be the improvement presented
+(relayed by the co-author, 2026-12-04). The Peru-trained models still use the learning rates
+chosen on Sen1Floods11 (`docs/optimizacion_hiperparametros.md`); M1 searches learning rate,
+weight decay and batch size directly on Peru data. This entry fixes the method before any run.
+Branch `avance-sem12-busqueda-bayesiana`.
+
+**Method.** `scripts/optuna_search.py` (Optuna 5.1.0). One study per model, SQLite storage,
+`TPESampler(seed=0)`, `MedianPruner(n_startup_trials=5, n_warmup_steps=10)`, direction maximise.
+Each trial is one `terratorch fit` process with the Peru-only command of the 2026-10-13/14 runs
+(`configs/<model>.yaml` + `configs/datasets/peru_unosat.yaml` + `configs/trainer/cuda.yaml`,
+16-mixed, RTX 4090) and three overrides: `optimizer.init_args.lr`,
+`optimizer.init_args.weight_decay`, `data.init_args.batch_size`. Everything else is unchanged
+(Dice loss, AdamW, ReduceLROnPlateau, early stopping with patience 20, 100-epoch cap, D4
+augmentation, each model's normalization). Train on `peru-train` (753 chips), select on
+`peru-dev` (174 chips); no test split is read. All trials use seed 0. The driver reads the
+trial's `metrics.csv`, reports `val/IoU_Flood` per epoch and kills the process when the pruner
+fires. Trial value = best dev water IoU over the epochs of the trial (the checkpoint rule of
+all earlier runs). Search space (plan §3.1): U-Net, 20 trials, lr log-uniform 1e-5–1e-3, weight
+decay log-uniform 1e-3–0.3, batch 4/8/16; TerraMind v1-B, 10 trials, lr 1e-5–3e-4, weight decay
+1e-3–0.1, batch 4/8. Prithvi is not searched (plan). A trial counts toward the 20/10 when it
+completes or is pruned; a crashed trial does not.
+
+**M0 (run-to-run variation).** Before the search, each model's current configuration is trained
+again with seed 0 on the same pod (U-Net lr 1e-4, wd 0.05, batch 8; TerraMind lr 2e-5, AdamW
+default wd 0.01, batch 8). Variation = |M0 − October seed-0 value| (0.9397 U-Net, 0.9275
+TerraMind, `outputs/runs_cloud/summary_peru_dev.csv`).
+
+**Confirmation and adoption.** The 3 best completed trials per model are repeated with seeds 1
+and 2. Baseline = the October 3-seed means (U-Net 0.9415 ± 0.0019, TerraMind 0.9265 ± 0.0025).
+A configuration is adopted only if its 3-seed mean exceeds the baseline mean by more than the
+M0 variation and by more than twice the between-seed standard deviation (plan §4). The plan does
+not say whose standard deviation; the larger of baseline and candidate is used (authors' reading,
+fixed here before the runs). Trial values are selected on `peru-dev` and are optimistic; they
+order configurations and are not a final measure (plan §4).
+
+**Departures from the plan, fixed before the runs.** (1) The two models run side by side on one
+GPU, each as its own chain M0 → search → confirmation, instead of all searches before all
+confirmations; the chains do not share information, so the result is the same. (2) The CSV
+logger flushes every logged step so the pruner sees each epoch; this changes file writes only.
+(3) Pruned runs are killed and keep no checkpoint. (4) M2–M7 are not part of this run.
+
+**Checks.** Local smoke test on MPS with the demo trainer overlay (3 trials, pruning forced with
+startup 1 / warm-up 0): one trial completed, two were pruned and stopped, study resumed from the
+SQLite file, report written.
+
+**Feeds:** course deliverable (week 12); thesis Chapter III (model selection) if a configuration
+is adopted; `docs/EXPERIMENT_LOG.md` entry after the runs.

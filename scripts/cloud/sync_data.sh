@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run ON the Mac. Copies the repo (as a git bundle of main) and the Peru data to a pod.
+# Run ON the Mac. Copies the repo (as a git bundle of main, or of $REF) and the Peru data to a pod.
 #   scripts/cloud/sync_data.sh <host> <port>     # from the pod's SSH block (public IP + port)
 #   SYNC_S1F11=1 scripts/cloud/sync_data.sh ...  # also copy Sen1Floods11 S2Hand + LabelHand + splits
 #   SYNC_PERU=0 SYNC_S1F11=1 ...                 # Sen1Floods11 only (source-model runs)
@@ -11,7 +11,7 @@ SSH="ssh -p $PORT -i $HOME/.ssh/id_ed25519_runpod -o StrictHostKeyChecking=accep
 
 cd "$REPO"
 B=$(mktemp -d)/repo.bundle
-git bundle create "$B" main
+git bundle create "$B" "${REF:-main}"
 rsync -rltz -e "$SSH" "$B" scripts/cloud/setup_pod.sh "root@$HOST:/workspace/"
 # Only what the Peru runs read; data/ keeps the repo layout so the configs work unchanged.
 if [ "${SYNC_PERU:-1}" = 1 ]; then
