@@ -154,7 +154,7 @@ def open_study(args) -> optuna.Study:
             f"sqlite:///{args.out}/optuna_{args.model}.db", engine_kwargs={"connect_args": {"timeout": 120}}
         ),
         direction="maximize",
-        sampler=optuna.samplers.TPESampler(seed=0),
+        sampler=optuna.samplers.TPESampler(seed=getattr(args, "sampler_seed", 0)),
         pruner=optuna.pruners.MedianPruner(
             n_startup_trials=getattr(args, "startup_trials", 5), n_warmup_steps=getattr(args, "warmup_epochs", 10)
         ),
@@ -289,6 +289,7 @@ def main() -> None:
     p.add_argument("--n-trials", type=int, required=True)
     p.add_argument("--deadline", type=float, help="Unix time after which no new trial starts")
     p.add_argument("--reset-running", action="store_true")
+    p.add_argument("--sampler-seed", type=int, default=0, help="TPE seed; give each parallel worker its own")
     p.add_argument("--startup-trials", type=int, default=5, help="finished trials before pruning starts")
     p.add_argument("--warmup-epochs", type=int, default=10, help="epochs of a trial before it can be pruned")
     p = sub.choices["fixed"]

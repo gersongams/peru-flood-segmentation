@@ -36,9 +36,10 @@ for m in $MODELS; do
   ( [ -f "$LOCAL/$m/lightning_logs/m0_seed0/done" ] || $S fixed --model "$m" --name m0_seed0 --seed 0 --out "$LOCAL" "$@"
     $S search --model "$m" --n-trials "$n" "${deadline[@]}" --out "$LOCAL" "$@" ) >> "$log" 2>&1 &
   pids+=($!)
-  for _ in $(seq 2 "$WORKERS"); do
+  for w in $(seq 2 "$WORKERS"); do
     sleep 90  # let the first process create the study file
-    $S search --model "$m" --n-trials "$n" "${deadline[@]}" --out "$LOCAL" "$@" >> "$log" 2>&1 &
+    # Each worker needs its own sampler seed, or all of them propose the same configurations.
+    $S search --model "$m" --n-trials "$n" --sampler-seed "$w" "${deadline[@]}" --out "$LOCAL" "$@" >> "$log" 2>&1 &
     pids+=($!)
   done
   wait "${pids[@]}"
