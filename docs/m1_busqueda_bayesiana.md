@@ -76,7 +76,43 @@ Si no la supera, eso también es un resultado: indicaría que los hiperparámetr
 Sen1Floods11 ya eran adecuados para el Perú. Los valores de las pruebas se eligen con `peru-dev` y
 por eso son optimistas; sirven para ordenar configuraciones. Las particiones de prueba no se usan.
 
-## 5. Resultados
+## 5. Resultados parciales
 
-Pendiente. Aquí irán la tabla de pruebas (terminadas y podadas), la figura de la evolución del
-IoU durante la búsqueda, la repetición M0, la confirmación con tres semillas y la decisión.
+Corte: 4 de diciembre de 2026, 20:16 (hora de Lima), a 1 h 20 min de iniciada la búsqueda. La
+búsqueda sigue corriendo; esta tabla se reemplazará por la final.
+
+| Corrida | Tasa de aprendizaje | Decaimiento de pesos | Lote | IoU de agua en `peru-dev` | Mejor época | Épocas | Minutos | Estado |
+|---|---|---|---|---|---|---|---|---|
+| M0 (configuración actual, repetida) | 1.00e-4 | 0.0500 | 8 | 0.9382 | 38 | 59 | 20.0 | Terminada |
+| Prueba 0 | 1.25e-4 | 0.0591 | 4 | 0.9410 | 50 | 71 | 22.7 | Terminada |
+| Prueba 1 | 1.25e-4 | 0.0591 | 4 | 0.9378 | 74 | 95 | 31.7 | Terminada |
+| Prueba 2 | 1.96e-4 | 0.0121 | 8 | 0.9367 | 61 | 82 | 25.2 | Terminada |
+| Prueba 3 | 3.83e-4 | 0.0204 | 8 | 0.9354 (provisional) | – | 94 | – | En curso |
+| Prueba 4 | 1.96e-4 | 0.0121 | 8 | 0.9414 (provisional) | – | 88 | – | En curso |
+
+Todas las corridas usan la semilla 0. Fuente: `runs.jsonl` y la base de datos de Optuna en la
+instancia (`/root/outputs/m1/`), que se copiarán a `outputs/m1/` al terminar.
+
+**Lo que se ve hasta ahora.**
+
+- Ninguna prueba supera a la configuración actual. Todos los valores están entre 0.935 y 0.941,
+  y la línea de base de octubre es 0.9415 ± 0.0019 (tres semillas).
+- La repetición M0 dio 0.9382; con la misma semilla, la corrida de octubre dio 0.9397. La
+  diferencia es de 0.0015.
+- Las pruebas 0 y 1 tienen la misma configuración y la misma semilla, y dieron 0.9410 y 0.9378:
+  una diferencia de 0.0032. Las pruebas 2 y 4 también comparten configuración; la 2 terminó en
+  0.9367 y la 4 va en 0.9414 sin haber terminado. La variación entre corridas idénticas es, por
+  lo tanto, de al menos 0.003, del mismo orden que las diferencias entre configuraciones.
+
+**Error detectado y corregido durante la corrida.** Los dos procesos de búsqueda se iniciaron con
+la misma semilla del muestreador (0), de modo que el segundo propuso las mismas configuraciones que
+el primero: las pruebas 1 y 4 repiten a las pruebas 0 y 2. Se corrigió dando a cada proceso su
+propia semilla (`--sampler-seed`); el proceso duplicado se reemplaza cuando termine la prueba 4.
+Las pruebas repetidas no se descartan: sirven como una segunda medición de la variación entre
+corridas. Para el criterio de adopción se usará la mayor de las variaciones medidas.
+
+## 6. Resultados finales
+
+Pendiente. Aquí irán la tabla completa de pruebas (terminadas y podadas), la figura de la evolución
+del IoU durante la búsqueda, la confirmación de la mejor configuración con tres semillas y la
+decisión.
