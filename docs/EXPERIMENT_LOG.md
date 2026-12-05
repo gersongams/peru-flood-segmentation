@@ -745,3 +745,41 @@ has no macOS 13 wheel), so the data scripts ran in a throwaway environment witho
 Check: `scripts/freeze_peru.py --check` → "ok: 2990 chip files match their manifests; manifests and
 splits match the v1 record". The rebuild is bit-identical to Peru v1 despite the older geo library
 versions. No training.
+
+## 2026-12-04/05 — M1: Optuna search on Peru data, U-Net (RunPod; branch `avance-sem12-busqueda-bayesiana`)
+
+Pod `m70uqiq5fjbxeu` (RTX 4090, Secure Cloud US-NC-1, 0.89 USD/h, image
+`runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`), created 2026-12-04 23:12 UTC, terminated
+2026-12-05 05:17 UTC. Queue: `MODELS=unet WORKERS=2 TOP=1 N_unet=20 SEARCH_MINUTES=175
+scripts/cloud/run_m1.sh`, 23:56–02:26 UTC. Commits: `1c0d01f` (M0, first search worker,
+confirmation) and `b079045` (second search worker from 01:19 UTC, own sampler seed). Train
+`peru-train`, select `peru-dev`; no test split read. Method and decision: METHODS_NOTES 2026-12-04
+and 2026-12-05. Write-up: `docs/m1_busqueda_bayesiana.md`.
+
+Results in `outputs/m1/` (193 files verified against the pod by size and path): `runs.jsonl`,
+`optuna_unet.db`, `report/trials_unet.csv`, `report/historia_busqueda.png`, `logs/`, and
+`unet/lightning_logs/<run>/` (config, `metrics.csv`, provenance). **Checkpoints were not copied**
+(9 files, 2.6 GB; the transfer ran at about 0.4 MB/s and the balance did not cover it).
+
+Dev water IoU (best epoch), all from `outputs/m1/runs.jsonl`:
+
+| Run | lr | weight decay | batch | seed | IoU | epochs |
+|---|---|---|---|---|---|---|
+| `m0_seed0` (current configuration) | 1.00e-4 | 0.0500 | 8 | 0 | 0.9382 | 59 |
+| `trial00` | 1.25e-4 | 0.0591 | 4 | 0 | 0.9410 | 71 |
+| `trial01` (same as trial 0) | 1.25e-4 | 0.0591 | 4 | 0 | 0.9378 | 95 |
+| `trial02` | 1.96e-4 | 0.0121 | 8 | 0 | 0.9367 | 82 |
+| `trial03` | 3.83e-4 | 0.0204 | 8 | 0 | 0.9354 | 100 |
+| `trial04` (same as trial 2) | 1.96e-4 | 0.0121 | 8 | 0 | 0.9414 | 100 |
+| `trial19` | 1.85e-4 | 0.0091 | 4 | 0 | 0.9410 | 68 |
+| `top1_trial04_seed1` | 1.96e-4 | 0.0121 | 8 | 1 | 0.9383 | 58 |
+| `top1_trial04_seed2` | 1.96e-4 | 0.0121 | 8 | 2 | 0.9388 | 100 |
+
+Trials 5 and 7–18 (13 trials) were pruned after 11–22 epochs (`report/trials_unet.csv`). Trial 6
+never trained: its worker was stopped 2 s after proposing it, and it stays `RUNNING` in the
+database. Best configuration, 3 seeds: 0.9395 ± 0.0017, against the baseline 0.9415 ± 0.0019.
+**Not adopted; the current U-Net hyperparameters stay.** TerraMind was not searched.
+
+Cost: 5.41 USD (balance 5.89 → 0.48). The queue ended at 02:26 UTC and the pod stayed idle until
+05:17 UTC (about 2.5 USD) because the local command that watched for the end of the queue failed.
+`list-pods` after termination: no pods.

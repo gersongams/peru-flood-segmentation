@@ -3282,3 +3282,59 @@ SQLite file, report written.
 
 **Feeds:** course deliverable (week 12); thesis Chapter III (model selection) if a configuration
 is adopted; `docs/EXPERIMENT_LOG.md` entry after the runs.
+
+## 2026-12-05: M1 as run (U-Net only), result and decision
+
+**What was run and why it differs from the 2026-12-04 entry.** The RunPod balance (5.89 USD) paid
+for about five and a half hours of one RTX 4090, so the authors ran a reduced M1: U-Net only (no
+TerraMind), M0 with seed 0, a search limited to 20 trials or 175 minutes, and confirmation of the
+best completed trial only (not the best three) with seeds 1 and 2. To fit the time, two search
+processes shared one Optuna study on the same GPU, so two trials trained at once and TPE proposed
+each trial without the result of the one still running. Everything else follows the 2026-12-04
+entry (space, pruner, splits, trial value, adoption rule).
+
+**Correction during the run: duplicate sampler seed.** Both search processes were started with
+`TPESampler(seed=0)`, so the second process proposed what the first had proposed: trial 1 has
+the configuration of trial 0 and trial 4 that of trial 2. Fix (commit `b079045`): each process
+takes its own sampler seed (`--sampler-seed`). On the pod the duplicate process was stopped when
+trial 4 finished (01:19 UTC) and replaced by one with sampler seed 1. Trial 6, proposed by the
+old process 2 s before it was stopped, never trained and stays `RUNNING` in the database; it is
+excluded. The duplicate trials are kept as a second measure of run-to-run variation.
+
+**Run-to-run variation (same configuration, same seed, same pod).** M0 0.9382 against the
+October seed-0 value 0.9397: 0.0015. Trials 0 and 1: 0.9410 and 0.9378, 0.0033. Trials 2 and 4:
+0.9367 and 0.9414, 0.0047. The largest, 0.0047, is used as the run-to-run variation; it is
+larger than the between-seed standard deviation of the baseline (0.0019). Training with 16-mixed
+precision on CUDA is not bit-reproducible here.
+
+**Search outcome.** 20 trials: 6 completed (0–4 and 19), 13 pruned after 11–22 epochs, 1 never
+trained (trial 6). Completed values lie between 0.9354 and 0.9414
+(`outputs/m1/report/trials_unet.csv`). Best: trial 4, lr 1.96e-4, weight decay 0.0121, batch 8,
+0.9414. Because of the duplicates, only four different configurations trained to the end.
+
+**Confirmation and decision.** Trial 4's configuration with seeds 0, 1, 2: 0.9414, 0.9383,
+0.9388; mean 0.9395, standard deviation 0.0017 (`outputs/m1/runs.jsonl`). Baseline: 0.9415 ±
+0.0019. The candidate is 0.0020 below the baseline, so the rule (above the baseline by more than
+0.0047 and more than 2 × 0.0019) is not met. **The configuration is not adopted; the U-Net keeps
+lr 1e-4, weight decay 0.05, batch 8.** With trial 2 as the seed-0 value instead of trial 4, the
+mean would be 0.9379; the decision is the same.
+
+**Caveats.** (1) The confirmation started when the first process reached the 20-trial count
+(about 01:52 UTC), while trial 19 was still training; trial 19 ended at 0.9410, below trial 4, so
+the choice of the best trial did not change. (2) The median pruner compared every later trial
+with the five start-up trials, which all had lr ≥ 1.25e-4 and learned fast. Trials with lower
+learning rates were stopped early even when close to the current configuration: trial 7 (lr
+6.8e-5, wd 0.061, batch 8) at epoch 15 with 0.910, trial 11 (lr 6.9e-5, wd 0.050, batch 8) at
+epoch 22 with 0.923. The search therefore says little about configurations that converge
+slowly; a rerun should use a longer warm-up or no pruning. (3) The differences among completed
+trials (0.006) are of the size of the run-to-run variation (0.005), so the trial order is not
+reliable. (4) One model, seed 0 in the search, `peru-dev` only. (5) Checkpoints of these runs were
+not kept (EXPERIMENT_LOG 2026-12-04/05); no later analysis needs them since nothing was adopted.
+
+**What the result supports.** In this space and with this budget, no configuration found on Peru
+data improves on the learning rate chosen with Sen1Floods11. It does not show that the current
+configuration is optimal.
+
+**Feeds:** course deliverable (week 12), `docs/m1_busqueda_bayesiana.md`; thesis Chapter III,
+model selection (a sentence stating that a search on Peru data did not change the U-Net
+hyperparameters), if the authors decide to report it.

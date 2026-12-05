@@ -254,7 +254,6 @@ def report(args) -> None:
         done = [r for r in rows if r["state"] == "complete"]
         pruned = [r for r in rows if r["state"] == "pruned"]
         ax.scatter([r["trial"] for r in done], [r["iou"] for r in done], color="#1f77b4", label="Prueba terminada")
-        ax.scatter([r["trial"] for r in pruned], [r["best_iou_seen"] for r in pruned], marker="x", color="#888888", label="Prueba podada (mejor IoU visto)")  # fmt: skip
         best, xs, ys = None, [], []
         for r in done:
             best = r["iou"] if best is None else max(best, r["iou"])
@@ -262,13 +261,16 @@ def report(args) -> None:
             ys.append(best)
         ax.step(xs, ys, where="post", color="#d62728", label="Mejor hasta el momento")
         if done:
-            low = min(r["iou"] for r in done)
-            ax.set_ylim(max(low - 0.005, 0.85), max(ys) + 0.003)
+            low = max(min(r["iou"] for r in done) - 0.005, 0.85)
+            ax.set_ylim(low, max(ys) + 0.003)
+            # Pruned trials stop early and usually fall below the axis: draw those at its lower edge.
+            ax.scatter([r["trial"] for r in pruned], [max(r["best_iou_seen"], low + 0.0004) for r in pruned], marker="x", color="#888888", label="Prueba podada (mejor IoU visto; en el borde si queda bajo el eje)")  # fmt: skip
+        ax.xaxis.get_major_locator().set_params(integer=True)
         ax.set_title(model)
         ax.set_xlabel("Prueba")
         ax.set_ylabel("IoU de agua en peru-dev")
         ax.grid(alpha=0.3)
-        ax.legend(fontsize=8, loc="lower right")
+        ax.legend(fontsize=8, loc="center right")
     fig.tight_layout()
     fig.savefig(out / "historia_busqueda.png", dpi=200)
     print(f"wrote {out}")
