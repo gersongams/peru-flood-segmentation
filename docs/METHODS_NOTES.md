@@ -3157,3 +3157,78 @@ results known); §9.1 is reordered around model chosen → label-free alternativ
 working application. HE3 stays pending. The same emphasis should be carried into the thesis
 Introducción, §3.2 and Chapter IV when they are written.
 
+
+## 2026-11-27: Improvement plan for the next sprint; data check for the Nov 2026 north-coast rains (course deliverable, week 10; no runs)
+
+**What and why.** The week-10 deliverable is "mejorar el modelo (mejores datasets, más feature
+engineering o más optimización de hiperparámetros) u otro algoritmo/arquitectura", and the teacher
+added that a plan for the next sprint is enough. The authors chose a document only
+(`docs/plan_mejora_sprint.md`, Spanish) with actions M1 (Optuna TPE + MedianPruner on `peru-train`
+→ `peru-dev`, seed 0 fixed, U-Net 20 trials + TerraMind 10, top-3 confirmed with seeds 1–2),
+M2 (full-resolution CNN skip branch into the `UNetDecoder` of TerraMind/Prithvi), M4 (MNDWI + NDWI
+as extra input channels to the U-Net), M5 (new event as external test) and M6 (IoU with/without the
+`docs/peru_doubtful_chips.md` chips). M3 (edge-weighted loss) was dropped from the plan by the
+authors and kept only as M2's fallback. Each action is tied to a measured failure mode in
+`docs/failure_analysis_dev.md`; the adoption rule (3-seed gain above a measured Peru rerun
+difference, M0, and above 2× seed std, with no global-IoU loss beyond that) is fixed before any run.
+
+**Alternatives rejected.** UperNet for M2: in this project it runs at 1/16 resolution
+(`docs/feasibility.md`), the opposite of what the edge errors need. ×2 input upsampling (8-px
+effective patches): 4× tokens. Prithvi left out of M1: slowest and lowest on `peru-dev`.
+
+**Data check, 26 Nov 2026 rains in Piura/Tumbes (read 2026-11-27).**
+- Copernicus EMS public API (`mapping.emergency.copernicus.eu/activations/api/activations/`): no
+  Peru activation; latest is EMSR937 (Portugal, 2026-11-20). UNOSAT, HDX, Charter and ReliefWeb
+  pages returned 403/404 or empty shells, so they are unchecked, not negative. The event itself
+  was not confirmed from an official source.
+- Sentinel-2 L1C catalog (CDSE), tile-level `eo:cloud_cover`, 2026-11-26: Tumbes 99–100 %, lower
+  Piura 95 %. Not usable as labelled data; kept as a future demo case for the application.
+
+**EMSR936 (Flood in Ecuador, Milagro, Guayas).** Event 12–14 Nov 2026 (El Niño); activated
+2026-11-16. Products: FEP (Sentinel-1, 2026-11-15), DEL (Sentinel-1, 2026-11-17), DEL_MONIT01
+(TerraSAR-X, 2026-11-18). Vectors downloaded to `data/emsr936/raw/{DEL_PRODUCT,DEL_MONIT01}/` from
+`rapidmapping.emergency.copernicus.eu/backend/EMSR936/AOI01/...`. AOI 188 km²; observedEvent
+water 28.1 km² (DEL) and 26.9 km² (MONIT01), areas in EPSG:32717. No reference-water layer in
+either product (open decision: observed water only vs. adding WorldCover permanent water).
+Clear-sky check with the same method as `scripts/peru_cloud_survey.py` (s2cloudless CLM +
+dataMask from the CDSE Process API at 60 m; script in the session scratchpad, not in the repo):
+
+| S2 date | relation to event | clear over AOI | clear over EMS water (MONIT01 polygons) |
+|---|---|---|---|
+| 2026-11-08 | before | 41.5 % | 93.1 % |
+| 2026-11-16 | after, 1 day before DEL | 22.4 % | 66.3 % |
+| 2026-11-18 | after | 0.0 % | 0.0 % |
+| 2026-11-21 | after | 0.0 % | 0.0 % |
+| 2026-11-26 | after | 2.9 % | 10.7 % |
+
+Only 2026-11-16 is usable. "About 10 usable chips" in the plan is an estimate from the clear
+fraction, not a measurement. If used, EMSR936 is an external test set with the EMSR199 label
+recipe, registered here before any result is seen and evaluated once at the end.
+
+**Budget.** Upper bound 53 runs × 35 min (Peru-only per-run wall clock was 22–35 min on the 4090,
+`docs/EXPERIMENT_LOG.md` 2026-10-13/14) + 0.5 h inference + 3 h overhead = 34.5 h × $0.89/h
+(catalog price read 2026-10-13; re-check) ≈ $30.6; ≈ $23 if pruning cut half of M1's search time
+(assumption). Ceiling $35.
+
+**Caveat.** The `.env` key is now `CDSE_CLIENT_ID` (it was `CDSE_CLIENT` on 2026-11-13).
+
+**Feeds.** Thesis Ch. IV (future work / improvement plan), Ch. III data section if EMSR936 is
+adopted; paper: limitations / future work.
+**Addendum, same day (deliverable coverage).** The authors asked that the plan explicitly cover
+every option in the deliverable (better datasets, feature engineering, HPO, and another algorithm
+or architecture if nothing improves). Added: a coverage table at the top of the plan; **M3**, U-Net
+trained on a cleaned `peru-train` (drop the chips flagged "doubtful" by `docs/peru_doubtful_chips.md`
+not counting near-cloud blobs: 8 of 753 train chips; 16 if near-cloud blobs are counted; "minor"
+chips kept; `peru-dev` unchanged; a train-only v2 decision to be logged before training); **M7**,
+a fallback if nothing passes the adoption rule by the end of week 2: U-Net++ and DeepLabV3+ with
+the same ResNet-34 encoder through `SMPModelFactory` (config change only; `configs/unet.yaml`
+already uses that factory), a U-Net + TerraMind probability-averaging ensemble (inference only),
+and the week-5 pixel gradient boosting (0.930 ± 0.001 on `peru-dev` with fixed hyperparameters)
+tuned with Optuna on CPU. Budget: main plan 56 runs, 36.3 h, ≈ $32.3 upper bound (≈ $24.5 if
+pruning halves M1's search); M7 adds ≈ $3.4 (6 runs + inference), ≈ $35.7 total upper bound.
+Optuna is not yet in `uv.lock`.
+**Addendum, same day (sprint length).** Each sprint is one week (authors). The three-week calendar
+was replaced by a seven-day plan: two trainings at a time on the 4090 (as in the 2026-10-15
+session) and overnight runs; adoption rule applied on day 5; M7 on day 6 if needed; one-time test
+evaluation on day 6. Priority if time runs short: M1, M3/M4, M6, M5, then M2 (highest risk; moves
+to the next sprint if unfinished). The 16-chip M3 variant runs only if time allows.

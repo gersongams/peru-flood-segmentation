@@ -723,3 +723,25 @@ No new runs. `uv run python notebooks/build_hiperparametros_nb.py` →
 `outputs/phaseD/oracle_selection.csv` and `outputs/analysis_dev/index_baseline.csv`; no test split.
 Sweep values recomputed from `metrics.csv` match the 2026-10-14/15 and 2026-10-15/16 entries.
 Write-up: METHODS_NOTES 2026-11-03.
+
+## 2026-11-13/16 — Data rebuilt on a third machine (M1 Pro, macOS 13.6); Peru v1 verified
+
+Fresh clone at commit `d70c271`, no `data/` or `outputs/`. `uv sync --frozen` fails here (torch 2.14.0
+has no macOS 13 wheel), so the data scripts ran in a throwaway environment without the project lock:
+`uv run --no-project --no-build --python 3.12 --with "requests,numpy,pandas,scipy,shapely,rasterio,geopandas,pyproj"`
+(resolved rasterio 1.4.1, geopandas 1.1.4, pyproj 3.6.1, numpy 2.5.4). The `.env` key is
+`CDSE_CLIENT`; the scripts read `CDSE_CLIENT_ID`, passed as an environment variable.
+- `scripts/download_sen1floods11.py`: 1,338 files, 1,022 MB. `scripts/verify_sen1floods11.py`:
+  train 252 / valid 89 / test 90, all ok.
+- UNOSAT `FL0230321PER_SHP.zip` from HDX (resource of dataset `69d4820c-…`) into
+  `data/unosat2023/raw/0401/`. EMSR199 vectors for Salinas, Parachique and Piura from the CEMS S3
+  bucket (same URLs as the 2026-10-23 entry) into `data/emsr199/raw/<product>/`.
+- `scripts/build_peru_unosat.py`: stopped at location 425 of 668 (847 chips) when the session ended;
+  the 847 rows were checked (12 fields each, file SHA-256 equal to the manifest) and the build resumed
+  from `manifest.csv`. 1,291 chips (668 + 623), no Process API error.
+- `scripts/split_peru_unosat.py`: train 753 / dev 174 / test 172 / buffer 192 chips.
+- `scripts/build_peru_emsr2017.py`: 204 chips.
+
+Check: `scripts/freeze_peru.py --check` → "ok: 2990 chip files match their manifests; manifests and
+splits match the v1 record". The rebuild is bit-identical to Peru v1 despite the older geo library
+versions. No training.
