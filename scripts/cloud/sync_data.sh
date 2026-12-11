@@ -7,7 +7,7 @@ set -euo pipefail
 HOST=${1:?usage: sync_data.sh <host> <port>}
 PORT=${2:?usage: sync_data.sh <host> <port>}
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-SSH="ssh -p $PORT -i $HOME/.ssh/id_ed25519_runpod -o StrictHostKeyChecking=accept-new"
+SSH="ssh -p $PORT -i ${SSH_KEY:-$HOME/.ssh/id_ed25519_runpod} -o StrictHostKeyChecking=accept-new"
 
 cd "$REPO"
 B=$(mktemp -d)/repo.bundle

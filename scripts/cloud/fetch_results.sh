@@ -9,7 +9,7 @@ HOST=${1:?usage: fetch_results.sh <host> <port> [name]}
 PORT=${2:?usage: fetch_results.sh <host> <port> [name]}
 NAME=${3:-runs_cloud}
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-SSH="ssh -p $PORT -i $HOME/.ssh/id_ed25519_runpod -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30"
+SSH="ssh -p $PORT -i ${SSH_KEY:-$HOME/.ssh/id_ed25519_runpod} -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30"
 rsync -rlt --partial --timeout=120 --stats -e "$SSH" "root@$HOST:/workspace/outputs/$NAME" "$REPO/outputs/"
 # Same file list and sizes on both sides?
 remote=$($SSH "root@$HOST" "cd /workspace/outputs/$NAME && find . -type f -printf '%s %p\n' | LC_ALL=C sort -k2")
