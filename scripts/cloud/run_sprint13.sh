@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Run ON the pod with setsid/nohup. Sprint 13 (OpenSpec change sprint13-ablation-slicing): M4 and M2.
+#   setsid nohup bash scripts/cloud/run_sprint13.sh "unet_indices:0 terramind_hires:0 ..." > /root/run_sprint13.log 2>&1 &
+#   RUN_NAME=sprint13_smoke bash scripts/cloud/run_sprint13.sh "unet_indices:0 terramind_hires:0 prithvi_hires:0" -- --trainer.max_epochs=2
+# A run spec is <variant>:<seed>. Variants: unet_indices, terramind_hires, prithvi_hires (the
+# ablations) and ref_unet, ref_terramind_v1_base, ref_prithvi_eo_v2_300 (reference configs, the
+# fallback when the October logits are not available).
+# Each run: fit (train peru-train, select peru-dev) → validate the best checkpoint with
+# SaveValPredictions (dev logits) → scripts/slice_counts.py (checks count IoU = logged best IoU).
+# Runs go to two lanes that train side by side on the GPU. Results are copied to the volume
+# ($KEEP) after every run. At the end: $KEEP/ALL_DONE, then, with AUTO_STOP=1 (default), the pod
+# stops itself after STOP_GRACE_MIN minutes (default 45) to leave time to fetch the results
+# (M1 lesson: the pod stayed idle for hours).
+set -uo pipefail
+SPECS=${1:?run specs}; shift
+[ "${1:-}" = "--" ] && shift
+cd /workspace/peru-flood-segmentation
+export PATH="$HOME/.local/bin:$PATH" UV_CACHE_DIR=/root/.cache/uv UV_PROJECT_ENVIRONMENT=/root/venv HF_HOME=/workspace/.cache/huggingface
+NAME=${RUN_NAME:-sprint13}
+LOCAL=/root/outputs/$NAME KEEP=/workspace/outputs/$NAME
+mkdir -p "$LOCAL/logs" "$LOCAL/counts" "$KEEP"
+PERU=(-c configs/datasets/peru_unosat.yaml -c configs/trainer/cuda.yaml)
+
+configs() {  # variant → config arguments
+  case $1 in
+    unet_indices)    echo "-c configs/unet.yaml ${PERU[*]} -c configs/variants/unet_indices.yaml" ;;
+    terramind_hires) echo "-c configs/terramind_v1_base.yaml ${PERU[*]} -c configs/variants/terramind_hires.yaml" ;;
+    prithvi_hires)   echo "-c configs/prithvi_eo_v2_300.yaml ${PERU[*]} -c configs/variants/prithvi_hires.yaml" ;;
+    ref_*)           echo "-c configs/${1#ref_}.yaml ${PERU[*]}" ;;
+    *) return 1 ;;
+  esac
+}
+
+one_run() {  # variant seed [extra fit args]
+  local v=$1 s=$2; shift 2
+  local cfg; cfg=$(configs "$v") || { echo "unknown variant $v"; return 1; }
+  local run=$LOCAL/$v/lightning_logs/seed$s log=$LOCAL/logs/${v}_seed$s.log
+  [ -f "$KEEP/$v/lightning_logs/seed$s/done" ] && { echo "$v seed$s already done"; return 0; }
+  local resume=(); [ -f "$run/checkpoints/last.ckpt" ] && resume=(--ckpt_path "$run/checkpoints/last.ckpt")
+  # shellcheck disable=SC2086
+  uv run terratorch fit $cfg --trainer.logger.init_args.save_dir "$LOCAL/$v" \
+    --trainer.logger.init_args.version "seed$s" --seed_everything "$s" "${resume[@]}" "$@" >> "$log" 2>&1
+  local rc=$?
+  echo "$v seed$s fit exit=$rc $(date -Is)" | tee -a "$LOCAL/queue.txt"
+  [ $rc -eq 0 ] || return $rc
+  local ck; ck=$(ls "$run"/checkpoints/best-*.ckpt | head -1)
+  # shellcheck disable=SC2086
+  uv run terratorch validate $cfg --ckpt_path "$ck" \
+    --trainer.logger.init_args.save_dir "$LOCAL/$v" --trainer.logger.init_args.version "seed${s}_validate" \
+    --trainer.callbacks+=floodseg.callbacks.SaveValPredictions --trainer.callbacks.out_dir="$run/logits_dev" >> "$log" 2>&1
+  echo "$v seed$s validate exit=$? $(date -Is)" | tee -a "$LOCAL/queue.txt"
+  local best; best=$(uv run python -c "import pandas as pd; print(pd.read_csv('$run/metrics.csv')['val/IoU_Flood'].max())")
+  uv run python scripts/slice_counts.py --run "${v}_seed$s=$run/logits_dev" --expect "$best" --out "$LOCAL/counts" >> "$log" 2>&1
+  echo "$v seed$s slice_counts exit=$? best=$best $(date -Is)" | tee -a "$LOCAL/queue.txt"
+  rm -f "$run/checkpoints/last.ckpt"
+  touch "$run/done"
+  rsync -rlt "$LOCAL/" "$KEEP/"
+}
+
+lane() {  # runs its specs one after another
+  for spec in "$@"; do one_run "${spec%%:*}" "${spec##*:}" "${EXTRA[@]}"; done
+}
+
+EXTRA=("$@")
+read -r -a ALL <<< "$SPECS"
+L1=() L2=()
+for i in "${!ALL[@]}"; do if (( i % 2 == 0 )); then L1+=("${ALL[$i]}"); else L2+=("${ALL[$i]}"); fi; done
+( while true; do sleep 600; rsync -rlt "$LOCAL/" "$KEEP/"; done ) &
+SYNC=$!
+lane "${L1[@]}" &
+P1=$!
+P2=
+if [ ${#L2[@]} -gt 0 ]; then sleep 60; lane "${L2[@]}" & P2=$!; fi
+wait $P1 ${P2:+$P2}
+kill $SYNC
+rsync -rlt "$LOCAL/" "$KEEP/"
+date -Is > "$KEEP/ALL_DONE"
+echo "queue finished $(date -Is)" | tee -a "$KEEP/queue.txt"
+if [ "${AUTO_STOP:-1}" = 1 ] && [ -n "${RUNPOD_POD_ID:-}" ]; then
+  sleep $(( ${STOP_GRACE_MIN:-45} * 60 ))
+  runpodctl stop pod "$RUNPOD_POD_ID"
+fi

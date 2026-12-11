@@ -3338,3 +3338,105 @@ configuration is optimal.
 **Feeds:** course deliverable (week 12), `docs/m1_busqueda_bayesiana.md`; thesis Chapter III,
 model selection (a sentence stating that a search on Peru data did not change the U-Net
 hyperparameters), if the authors decide to report it.
+
+## 2026-12-11: Sprint 13 (course weeks 13–14), M2 and M4 as ablations with slice analysis (registered before any run)
+
+**What and why.** The course's last sprint asks for one experiment (optionally two) against the
+best stable configuration of the previous sprint. After M1, that configuration is still the
+Peru-only U-Net (0.9415 ± 0.0019 dev water IoU). The authors chose the two week-11 actions that
+target measured error slices: **M4** (MNDWI and NDWI as extra U-Net inputs, aimed at
+low-contrast water) and **M2** (a full-resolution branch on TerraMind and Prithvi, aimed at
+water edges and small water bodies). OpenSpec change `sprint13-ablation-slicing` holds the
+design.
+
+**Mechanism behind M2 (read from TerraTorch 1.2.13 source, not measured).** In the foundation
+models' path, `LearnedInterpolateToPyramidal` gives features at 1/4, 1/8, 1/16 and 1/32 of the
+input. TerraTorch's `UNetDecoder` (smp `UnetDecoder`, channels [512, 256, 128, 64]) ends at 1/4
+resolution: its last block upsamples to the duplicated 1/4 skip. `PixelWiseModel` then upsamples
+the 2-class logits ×4 bilinearly. The U-Net (smp, ResNet-34) decodes to full resolution with
+skips at 1/2. So the foundation models never form features finer than 4 × 4 pixels. M2 tests
+whether that explains their deficit in the 1 px edge band.
+
+**Variants** (one change each; everything else equals the reference config: data, splits, Dice
+loss, AdamW with the reference lr and weight decay, batch size, D4, ReduceLROnPlateau, early
+stopping on dev IoU with patience 20, epoch cap, 16-mixed precision on an RTX 4090; seeds 0, 1,
+2; train `peru-train`, select `peru-dev`):
+- **M4 `unet_indices`.** `floodseg.transforms.AppendWaterIndices` appends MNDWI = (B03 − B11) /
+  (B03 + B11) and NDWI = (B03 − B08) / (B03 + B08). These are computed from the raw L1C DN, with
+  1e-6 added to the denominator, after D4 and before normalization. The two new channels are
+  standardized with mean and std over all pixels of the 753 `peru-train` chips
+  (`configs/stats/peru_train_indices.json`, `scripts/index_stats.py`). The 13 band statistics are
+  unchanged. `in_channels` 15: SMP adapts the ImageNet first convolution as it already does for
+  13 channels.
+  - Rejected: precomputed 15-band files (≈ 20 GB float32, a second copy of the data); M4 on the
+    foundation models (extra channels do not fit their pretrained patch embedding).
+- **M2 `terramind_hires`, `prithvi_hires`.** `floodseg.hires.HiResBranchModel` builds the
+  unchanged encoder–neck–decoder with `EncoderDecoderFactory` and the reference `model_args`, and
+  replaces only what follows the decoder:
+  - **Branch:** a CNN on the model's normalized input (the 13 bands for TerraMind, the 6
+    Prithvi bands for Prithvi, as each reference config feeds them) with two 3×3 conv-BN-ReLU at
+    full resolution (32 ch), one stride-2 block to 1/2 (64 ch) and one to 1/4 (64 ch).
+  - **Fusion:**
+    - concat(decoder output at 1/4, branch 1/4) → conv block (64);
+    - bilinear ×2, concat(branch 1/2) → conv block (64);
+    - ×2, concat(branch 1/1) → conv block (32);
+    - head: dropout 0.1 and a 1×1 conv to 2 classes.
+  - The whole model trains with the reference lr; a separate lr for the new layers would be a
+    second change.
+  - Rejected:
+    - UperNet (works at 1/16 here);
+    - 2× input upsampling (4× tokens, memory and time);
+    - an edge-weighted loss, which tests "edges are under-weighted" rather than "resolution is
+      lost". It is kept only as the fallback if the branch cannot be trained.
+
+**Related work (do not claim the branch as new).** Prithvi-CAFE (Kaushik, Maurya & Tellman,
+arXiv 2601.02315, 2026; `docs/REFERENCES.md`) already pairs Prithvi with a CNN branch for flood
+mapping. It feeds the 6 HLS bands to Prithvi and the remaining channels to the CNN branch (its
+band list is not stated). Here the branch reads the same input as the model and serves as a
+controlled ablation of resolution, not as a new architecture. Its design is ours and was not
+copied from Prithvi-CAFE, whose architecture details were not read for this note.
+
+**Adoption rule (decided by the authors 2026-12-11: global IoU decides, slices explain).** A
+variant is adopted only if its 3-seed mean dev water IoU exceeds the reference mean by more than
+max(0.0047, 2 × the larger seed std of the two groups). The 0.0047 is the run-to-run variation
+measured in M1 (same configuration and seed). The references are the October Peru-only runs of
+`configs/frozen.yaml` (U-Net 0.9415 ± 0.0019, TerraMind 0.9265 ± 0.0025, Prithvi 0.9218 ±
+0.0006). They were trained on another pod and commit, and the run-to-run term absorbs this.
+
+**Slices (explain, do not decide).** All slices are computed from the label and the 13-band chip
+(`floodseg.slices`), over labelled pixels, with prediction = logit > 0:
+- distance to the label water edge (≤ 1, 2–3, 4–10, > 10 px);
+- water-body size (< 1, 1–10, 10–100, > 100 ha; recall);
+- contrast (NDWI < −0.1, −0.1 to 0.1, ≥ 0.1, all pixels);
+- water NDWI (5 bands, recall);
+- distance to thick cloud;
+- boundary-tolerant (≥ 1.5 px from an edge);
+- date;
+- label-quality flag of `docs/peru_doubtful_chips.md`;
+- chip water fraction.
+
+Bins match `scripts/analyze_dev.py` so the October numbers can be reproduced.
+
+Pre-declared explanatory slices:
+- **M2:** edge-band IoU, recall on bodies < 1 ha, tolerant IoU, and IoU beyond 10 px as a control.
+- **M4:** IoU in −0.1 ≤ NDWI < 0.1 and water recall per NDWI band.
+
+All other slices are exploratory.
+
+**Uncertainty.** Δ (variant − reference) with a 95 % CI from 2,000 chip bootstrap resamples
+(numpy seed 0). Each resample uses the same chips for both groups; IoU is pooled per seed and
+averaged over seeds. Seeds are not paired across groups. The chip bootstrap is used because slice
+pixels cluster in few chips (Finding 2). Sensitivity: every table again without the dev chips
+flagged `doubtful` (all-blob flag).
+
+**Checks planned.**
+- Count-based global IoU equals each run's logged `val/IoU_Flood` to 4 decimals.
+- The reference counts reproduce the October global, edge-band and low-contrast IoU (0.9415,
+  0.740, 0.531 for the U-Net).
+- A 2-epoch smoke run of each variant on the pod.
+
+**No test split is read.** All test sets were used once (2026-10-16).
+
+**Feeds:** course deliverable weeks 13–14 (`docs/sprint13_ablacion_slicing.md`); thesis
+Chapter III discussion of why the U-Net beats the foundation models (M2), and feature-engineering
+discussion (M4); paper, ablation section.

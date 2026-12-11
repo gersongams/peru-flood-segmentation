@@ -783,3 +783,24 @@ database. Best configuration, 3 seeds: 0.9395 ± 0.0017, against the baseline 0.
 Cost: 5.41 USD (balance 5.89 → 0.48). The queue ended at 02:26 UTC and the pod stayed idle until
 05:17 UTC (about 2.5 USD) because the local command that watched for the end of the queue failed.
 `list-pods` after termination: no pods.
+
+## 2026-12-11 — Sprint 13 preparation: index statistics and slice pipeline check (no training)
+
+Branch `avance-sem13-ablacion-slicing` (from `310fb11`), M1 Pro clone, no-project uv environment
+(numpy, pandas, scipy, rasterio, albumentations 2.0.8). OpenSpec change `sprint13-ablation-slicing`.
+- `scripts/index_stats.py` → `configs/stats/peru_train_indices.json`: MNDWI mean −0.078472, std
+  0.203817; NDWI mean −0.1591, std 0.184052. Over the 753 `peru-train` chips, all pixels
+  (197,394,432), raw DN. No other split read.
+- `scripts/slice_counts.py` on synthetic logits (+10 on label water, −10 elsewhere) for the 174
+  `peru-dev` chips: count IoU 1.0000. The slice pixel counts reproduce the October failure
+  analysis (`docs/failure_analysis_dev.md`):
+  - water per NDWI band: 36,034 / 85,409 / 171,942 / 893,962 / 3,700,291 px;
+  - low-contrast water: 257,351 px;
+  - edge band: 2.9 % of labelled pixels.
+- `scripts/slice_report.py` on synthetic groups (2 % random flips vs 2 %, and 2 % vs 4 %):
+  - equal noise: Δ IoU +0.0000 [−0.0002, +0.0003];
+  - more noise: Δ −0.1101 [−0.1310, −0.0949].
+
+  Synthetic files stayed in a scratch directory; nothing under `outputs/`.
+- Tests: `tests/test_slices.py`, `tests/test_transforms.py`, `tests/test_metrics.py`, 10 passed.
+  `tests/test_hires.py` needs torch and runs on the pod.
