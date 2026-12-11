@@ -3460,3 +3460,19 @@ They run after the variants, with the same commit, image and GPU.
 - If the October counts are not available, the same-pod references are the reference, and the
   write-up says so.
 - If the balance runs short, reference runs are cut first (they are queued last).
+
+## 2026-12-11: Sprint 13, October reference logits not available; same-pod references are the reference (before any result)
+
+The authors cannot reach the M4 Max that holds the October dev logits, so the October slice
+counts will not be computed. As the previous entry provides, the references re-trained on pod
+`fwi5wcjmn8ymwj` (`ref_unet`, `ref_terramind_v1_base`, `ref_prithvi_eo_v2_300`, seeds 0–2, same
+commit, image and GPU as the variants) are the reference for the adoption decision and for all
+slice comparisons.
+- **Check that replaces the spec's "October reference reproduced".** The same-pod references'
+  global dev IoU (mean ± std) is reported next to the October values in `configs/frozen.yaml`
+  (0.9415 ± 0.0019, 0.9265 ± 0.0025, 0.9218 ± 0.0006). Their edge-band and low-contrast IoU are
+  reported next to `docs/failure_analysis_dev.md` (U-Net 0.740 / 0.531, TerraMind 0.667 / 0.474,
+  Prithvi 0.631 / 0.452). A gap beyond the 0.0047 run-to-run variation is stated, not corrected.
+- **Ordering.** The reference runs are no longer optional: they are needed for the decision, so
+  they are not cut if the balance runs short. The variants without a reference would be
+  uninterpretable.
