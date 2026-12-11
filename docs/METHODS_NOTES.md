@@ -3440,3 +3440,23 @@ flagged `doubtful` (all-blob flag).
 **Feeds:** course deliverable weeks 13–14 (`docs/sprint13_ablacion_slicing.md`); thesis
 Chapter III discussion of why the U-Net beats the foundation models (M2), and feature-engineering
 discussion (M4); paper, ablation section.
+
+## 2026-12-11: Sprint 13, references re-trained on the same pod (registered before any result)
+
+**What and why.** Besides the October reference logits (pre-registered reference, counted on the
+M4 Max with `scripts/slice_counts.py`), the queue on pod `fwi5wcjmn8ymwj` also re-trains the three
+reference configs (`ref_unet`, `ref_terramind_v1_base`, `ref_prithvi_eo_v2_300`, seeds 0–2).
+They run after the variants, with the same commit, image and GPU.
+- M1 showed that repeated GPU runs differ by up to 0.0047 IoU; a same-pod reference removes the
+  pod/commit difference from the comparison.
+- The same-pod references are also the fallback if the October logits cannot be counted.
+
+**How they are used.**
+- The adoption decision keeps the pre-registered reference (October runs) when its counts are
+  available.
+- The comparison against the same-pod references is reported next to it as a check.
+- If the two references lead to different decisions, both are reported and the variant is not
+  called an improvement.
+- If the October counts are not available, the same-pod references are the reference, and the
+  write-up says so.
+- If the balance runs short, reference runs are cut first (they are queued last).
