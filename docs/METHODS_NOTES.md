@@ -3476,3 +3476,39 @@ slice comparisons.
 - **Ordering.** The reference runs are no longer optional: they are needed for the decision, so
   they are not cut if the balance runs short. The variants without a reference would be
   uninterpretable.
+
+## 2026-12-12: Sprint 13 smoke run on the pod, two infrastructure fixes (before any full run)
+
+The 2-epoch smoke run on pod `fwi5wcjmn8ymwj` found two problems. Neither changes the
+experiment's design, data values or metric.
+
+1. **Data loading starved the GPU.** Three causes, each measured on the pod:
+   - **Network volume.** `/workspace` on this pod is a network volume (MooseFS), and the first
+     smoke run read the chips from it at about 5 min per epoch. The data was copied to the
+     container's local disk.
+   - **CPU quota.** The quota is about 18 CPUs (`cpu.max` 1785000/100000), while 128 cores are
+     visible, so libraries started too many threads: one training process ran at 2,300 % CPU
+     with the GPU at 0 %. The queue now caps threads per process (`OMP_NUM_THREADS=4`, MKL and
+     OpenBLAS 4, GDAL 1; `scripts/cloud/run_sprint13.sh`).
+   - **Chip format.** The Peru v1 chips are deflate-compressed GeoTIFFs with one-row strips and
+     pixel interleaving. Reading one through TerraTorch's path (`rioxarray`, masked, fillna)
+     took 325 ms (raw `rasterio` read 244 ms).
+     - `scripts/cloud/decompress_chips.py` writes a working copy on the pod's local disk:
+       uncompressed, band-interleaved, one 512 × 512 block per band.
+     - Every one of the 2,990 GeoTIFFs was checked identical to the source: decoded array, dtype,
+       CRS, transform, nodata. Manifests and split lists were copied unchanged.
+     - Read time fell to 98 ms per chip (TerraTorch path) and 41 ms (raw `rasterio`).
+     - A first attempt, uncompressed but keeping the strips and pixel interleaving, gave 146 ms
+       and 108 ms.
+     - The tracked Peru v1 files and checksums are not changed; only the pod's working copy has
+       another storage layout.
+2. **Saved dev logits did not reproduce the logged IoU under mixed precision.**
+   - `SaveValPredictions` re-runs the forward pass in a callback hook, which Lightning does not
+     wrap in the 16-mixed autocast context used by the validation step.
+   - In the smoke run (2 epochs, U-Net + indices) the count-based IoU was 0.6231 against the
+     logged 0.6229, so the 4-decimal check of `slice_counts.py` failed, as designed.
+   - The callback now runs inside `trainer.precision_plugin.forward_context()`. That is a no-op
+     in fp32: the base precision plugin returns `nullcontext()`, so October's Mac fp32 logits
+     were not affected.
+   - Every saved map is now the one the metric scored. Reference and variant logits on the pod
+     both use the fixed callback.
