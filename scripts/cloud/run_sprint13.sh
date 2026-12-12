@@ -16,6 +16,12 @@ SPECS=${1:?run specs}; shift
 [ "${1:-}" = "--" ] && shift
 cd /workspace/peru-flood-segmentation
 export PATH="$HOME/.local/bin:$PATH" UV_CACHE_DIR=/root/.cache/uv UV_PROJECT_ENVIRONMENT=/root/venv HF_HOME=/workspace/.cache/huggingface
+# The pod's CPU quota (cgroup cpu.max, ~18 CPUs on pod fwi5wcjmn8ymwj) is far below the 128 cores
+# nproc reports; libraries that start one thread per visible core then starve the GPU (smoke run,
+# 2026-12-12: GPU at 0 %, one process at 2,300 % CPU). Cap the threads per process.
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4} MKL_NUM_THREADS=${MKL_NUM_THREADS:-4} OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-4} GDAL_NUM_THREADS=${GDAL_NUM_THREADS:-1}
+# Data on the container disk, not on the network volume (/workspace is MooseFS on this pod).
+[ -L data/peru ] || echo "warning: data/peru is not the local copy; reading from the network volume is slow"
 NAME=${RUN_NAME:-sprint13}
 LOCAL=/root/outputs/$NAME KEEP=/workspace/outputs/$NAME
 mkdir -p "$LOCAL/logs" "$LOCAL/counts" "$KEEP"
