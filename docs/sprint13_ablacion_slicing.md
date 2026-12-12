@@ -71,6 +71,24 @@ Fuente: [`failure_analysis_dev.md`](failure_analysis_dev.md); tres semillas por 
 | Cuerpos de agua menores de 1 ha: *recall* | 37,799 px de agua | 58.0 % | 46.0 % | 44.9 % |
 | Agua de bajo contraste (NDWI entre −0.1 y 0.1): IoU | 257,351 px de agua | 0.531 ± 0.007 | 0.474 ± 0.016 | 0.452 ± 0.006 |
 
+![Error por segmento y modelo](figs/sprint13/fig_segmentos_error.png)
+
+*Figura 1. IoU o recall por segmento en `peru-dev` (media ± desviación estándar de 3 semillas; mismos
+valores de la tabla). En el conjunto completo (panel derecho) los tres modelos quedan cerca. Las
+diferencias aparecen en los segmentos difíciles, sobre todo en la franja del borde.*
+
+La Figura 2 muestra qué es cada segmento en un recorte real de `peru-dev`.
+
+![Ejemplo de segmentos en un recorte](figs/sprint13/fig_ejemplo_segmentos.png)
+
+*Figura 2. Recorte `2023-03-22_E542720_N9344000`.
+- Izquierda: imagen en falso color.
+- Centro: etiqueta.
+- Derecha: segmentos calculados por `floodseg.slices`: franja de 1 px del borde (rosa), agua de
+  bajo contraste (amarillo), cuerpos menores de 1 ha (morado) y resto del agua (celeste).
+
+La franja del borde es delgada, pero en zonas con muchos canales recorre gran parte del agua.*
+
 Lectura:
 - La mayor parte del error está en una franja muy delgada alrededor del agua, y allí los modelos
   fundacionales pierden más que la U-Net.
@@ -87,10 +105,12 @@ de la resolución de entrada**: 128 × 128 píxeles para un recorte de 512 × 51
 amplía luego ×4 por interpolación bilineal. La U-Net, en cambio, decodifica hasta la resolución
 completa.
 
-```
- U-Net (ResNet-34)          entrada 512 ─▶ ... ─▶ decodificador ─▶ 512 × 512 (resolución completa)
- TerraMind / Prithvi        entrada 512 ─▶ parches de 16 px ─▶ decodificador ─▶ 128 × 128 ─▶ ×4 bilineal
-```
+![Resolución del decodificador y rama M2](figs/sprint13/fig_resolucion_m2.png)
+
+*Figura 3. Resoluciones a las que cada modelo forma mapas de características en el decodificador.
+- La U-Net llega a la resolución completa (1/1).
+- TerraMind y Prithvi se detienen en 1/4; el último paso es una ampliación ×4 sin parámetros.
+- La rama de M2 (amarillo) agrega mapas aprendidos a 1/2 y 1/1 a partir de la imagen de entrada.*
 
 Esto da una explicación concreta de que los modelos fundacionales pierdan precisamente en la
 franja del borde. Es una lectura del código, no una medición. M2 la pone a prueba.
@@ -186,6 +206,10 @@ arquitectura nueva, sino como una ablación controlada de la resolución.
 2. guarda las predicciones de `peru-dev`;
 3. calcula los conteos por segmento y comprueba que el IoU de los conteos coincide con el IoU
    registrado por el entrenamiento.
+
+![Flujo de cada corrida](figs/sprint13/fig_flujo_experimento.png)
+
+*Figura 4. Qué hace cada corrida en RunPod y qué se hace después con sus conteos.*
 
 Antes de la cola completa se hace una prueba de 2 épocas de cada variante.
 
@@ -288,6 +312,8 @@ protocolo.
   - [`configs/variants/terramind_hires.yaml`](../configs/variants/terramind_hires.yaml);
   - [`configs/variants/prithvi_hires.yaml`](../configs/variants/prithvi_hires.yaml).
 - Cola en RunPod: [`scripts/cloud/run_sprint13.sh`](../scripts/cloud/run_sprint13.sh).
+- Figuras de este documento: [`scripts/figures/fig_sprint13.py`](../scripts/figures/fig_sprint13.py)
+  → `docs/figs/sprint13/`.
 - Pruebas: `tests/test_slices.py`, `tests/test_transforms.py`, `tests/test_hires.py`.
 - Registro de corridas: [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md). Decisiones y métodos:
   [`METHODS_NOTES.md`](METHODS_NOTES.md), entradas del 11 de diciembre de 2026.
