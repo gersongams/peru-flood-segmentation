@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run ON the pod with setsid/nohup. Sprint 13 (OpenSpec change sprint13-ablation-slicing): M4 and M2.
 #   setsid nohup bash scripts/cloud/run_sprint13.sh "unet_indices:0 terramind_hires:0 ..." > /root/run_sprint13.log 2>&1 &
+#   bash scripts/cloud/run_sprint13.sh "unet_indices:0 ref_unet:0 | ref_prithvi_eo_v2_300:0 ..."   # explicit lanes
 #   RUN_NAME=sprint13_smoke bash scripts/cloud/run_sprint13.sh "unet_indices:0 terramind_hires:0 prithvi_hires:0" -- --trainer.max_epochs=2
 # A run spec is <variant>:<seed>. Variants: unet_indices, terramind_hires, prithvi_hires (the
 # ablations) and ref_unet, ref_terramind_v1_base, ref_prithvi_eo_v2_300 (reference configs, the
@@ -19,7 +20,7 @@ export PATH="$HOME/.local/bin:$PATH" UV_CACHE_DIR=/root/.cache/uv UV_PROJECT_ENV
 # The pod's CPU quota (cgroup cpu.max, ~18 CPUs on pod fwi5wcjmn8ymwj) is far below the 128 cores
 # nproc reports; libraries that start one thread per visible core then starve the GPU (smoke run,
 # 2026-12-12: GPU at 0 %, one process at 2,300 % CPU). Cap the threads per process.
-export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4} MKL_NUM_THREADS=${MKL_NUM_THREADS:-4} OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-4} GDAL_NUM_THREADS=${GDAL_NUM_THREADS:-1}
+export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True} OMP_NUM_THREADS=${OMP_NUM_THREADS:-4} MKL_NUM_THREADS=${MKL_NUM_THREADS:-4} OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-4} GDAL_NUM_THREADS=${GDAL_NUM_THREADS:-1}
 # Data on the container disk, not on the network volume (/workspace is MooseFS on this pod).
 [ -L data/peru ] || echo "warning: data/peru is not the local copy; reading from the network volume is slow"
 NAME=${RUN_NAME:-sprint13}
@@ -73,9 +74,16 @@ lane() {  # runs its specs one after another
 }
 
 EXTRA=("$@")
-read -r -a ALL <<< "$SPECS"
+# "a:0 b:0 | c:0 d:0" gives the two lanes explicitly (e.g. to keep two Prithvi runs from sharing the
+# 24 GB GPU); without "|" the specs alternate between the lanes.
 L1=() L2=()
-for i in "${!ALL[@]}"; do if (( i % 2 == 0 )); then L1+=("${ALL[$i]}"); else L2+=("${ALL[$i]}"); fi; done
+if [[ "$SPECS" == *"|"* ]]; then
+  read -r -a L1 <<< "${SPECS%%|*}"
+  read -r -a L2 <<< "${SPECS#*|}"
+else
+  read -r -a ALL <<< "$SPECS"
+  for i in "${!ALL[@]}"; do if (( i % 2 == 0 )); then L1+=("${ALL[$i]}"); else L2+=("${ALL[$i]}"); fi; done
+fi
 ( while true; do sleep 600; rsync -rlt "$LOCAL/" "$KEEP/"; done ) &
 SYNC=$!
 lane "${L1[@]}" &
