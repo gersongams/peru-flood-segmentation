@@ -3512,3 +3512,10 @@ experiment's design, data values or metric.
      were not affected.
    - Every saved map is now the one the metric scored. Reference and variant logits on the pod
      both use the fixed callback.
+
+**Addendum (same day): data workers.** TerraTorch's per-chip loading on the pod costs ≈ 0.3–0.43 s
+of CPU (rioxarray image read 146 ms, label read 103 ms, D4 + indices + tensor ≈ 130 ms, measured
+while two trainings ran). With 4 workers per training only half of the ≈ 18-CPU quota was used, so
+the queue now gives each training 8 workers (`NUM_WORKERS`, fit and validate). This is a loader
+setting, not part of the experiment, and variants and references use the same value. Smoke run
+after the precision fix: `unet_indices` count IoU equals the logged 0.7585 (check passes).

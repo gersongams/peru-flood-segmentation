@@ -26,6 +26,10 @@ NAME=${RUN_NAME:-sprint13}
 LOCAL=/root/outputs/$NAME KEEP=/workspace/outputs/$NAME
 mkdir -p "$LOCAL/logs" "$LOCAL/counts" "$KEEP"
 PERU=(-c configs/datasets/peru_unosat.yaml -c configs/trainer/cuda.yaml)
+# Data workers per training process. Loading is CPU-bound (~0.3-0.4 s per chip through TerraTorch's
+# rioxarray path, measured on the pod); 2 lanes × 8 workers use the pod's ~18-CPU quota. A loader
+# setting, not part of the experiment: variants and references use the same value.
+NUM_WORKERS=${NUM_WORKERS:-8}
 
 configs() {  # variant → config arguments
   case $1 in
@@ -45,13 +49,14 @@ one_run() {  # variant seed [extra fit args]
   local resume=(); [ -f "$run/checkpoints/last.ckpt" ] && resume=(--ckpt_path "$run/checkpoints/last.ckpt")
   # shellcheck disable=SC2086
   uv run terratorch fit $cfg --trainer.logger.init_args.save_dir "$LOCAL/$v" \
-    --trainer.logger.init_args.version "seed$s" --seed_everything "$s" "${resume[@]}" "$@" >> "$log" 2>&1
+    --trainer.logger.init_args.version "seed$s" --seed_everything "$s" --data.init_args.num_workers "$NUM_WORKERS" \
+    "${resume[@]}" "$@" >> "$log" 2>&1
   local rc=$?
   echo "$v seed$s fit exit=$rc $(date -Is)" | tee -a "$LOCAL/queue.txt"
   [ $rc -eq 0 ] || return $rc
   local ck; ck=$(ls "$run"/checkpoints/best-*.ckpt | head -1)
   # shellcheck disable=SC2086
-  uv run terratorch validate $cfg --ckpt_path "$ck" \
+  uv run terratorch validate $cfg --ckpt_path "$ck" --data.init_args.num_workers "$NUM_WORKERS" \
     --trainer.logger.init_args.save_dir "$LOCAL/$v" --trainer.logger.init_args.version "seed${s}_validate" \
     --trainer.callbacks+=floodseg.callbacks.SaveValPredictions --trainer.callbacks.out_dir="$run/logits_dev" >> "$log" 2>&1
   echo "$v seed$s validate exit=$? $(date -Is)" | tee -a "$LOCAL/queue.txt"
