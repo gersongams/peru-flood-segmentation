@@ -26,7 +26,7 @@ export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:Tr
 NAME=${RUN_NAME:-sprint13}
 LOCAL=/root/outputs/$NAME KEEP=/workspace/outputs/$NAME
 mkdir -p "$LOCAL/logs" "$LOCAL/counts" "$KEEP"
-PERU=(-c configs/datasets/peru_unosat.yaml -c configs/trainer/cuda.yaml)
+PERU=(-c configs/datasets/peru_unosat.yaml -c configs/datasets/npy_cache.yaml -c configs/trainer/cuda.yaml)
 # Data workers per training process. Loading is CPU-bound (~0.3-0.4 s per chip through TerraTorch's
 # rioxarray path, measured on the pod); 2 lanes × 8 workers use the pod's ~18-CPU quota. A loader
 # setting, not part of the experiment: variants and references use the same value.
