@@ -47,6 +47,20 @@ configs() {  # variant → config arguments
   esac
 }
 
+sync_keep() {  # container disk → volume. Run directories are mirrored one by one with --delete, so a
+  # checkpoint replaced by a better epoch is also removed from the volume (on 2026-12-12 the stale
+  # best-*.ckpt copies filled the 40 GB volume and later results were lost); runs that exist only on
+  # the volume (earlier sessions) are not touched. Everything else (queue.txt, logs, counts) is copied.
+  local d
+  for d in "$LOCAL"/*/lightning_logs/*/; do
+    [ -d "$d" ] || continue
+    mkdir -p "$KEEP/${d#"$LOCAL"/}" && rsync -rlt --delete "$d" "$KEEP/${d#"$LOCAL"/}"
+  done
+  rsync -rlt --exclude 'lightning_logs/' "$LOCAL/" "$KEEP/"
+  local free; free=$(df -Pk "$KEEP" | awk 'NR==2 {print $4}')
+  [ "${free:-0}" -lt 5000000 ] && echo "WARNING: less than 5 GB free on the volume ($KEEP)" | tee -a "$LOCAL/queue.txt"
+}
+
 one_run() {  # variant seed [extra fit args]
   local v=$1 s=$2; shift 2
   local cfg; cfg=$(configs "$v") || { echo "unknown variant $v"; return 1; }
@@ -77,7 +91,7 @@ one_run() {  # variant seed [extra fit args]
   echo "$v seed$s slice_counts exit=$? best=$best $(date -Is)" | tee -a "$LOCAL/queue.txt"
   rm -f "$run/checkpoints/last.ckpt"
   touch "$run/done"
-  rsync -rlt "$LOCAL/" "$KEEP/"
+  sync_keep
 }
 
 lane() {  # runs its specs one after another
@@ -95,7 +109,7 @@ else
   read -r -a ALL <<< "$SPECS"
   for i in "${!ALL[@]}"; do if (( i % 2 == 0 )); then L1+=("${ALL[$i]}"); else L2+=("${ALL[$i]}"); fi; done
 fi
-( while true; do sleep 600; rsync -rlt "$LOCAL/" "$KEEP/"; done ) &
+( while true; do sleep 600; sync_keep; done ) &
 SYNC=$!
 lane "${L1[@]}" &
 P1=$!
@@ -103,7 +117,7 @@ P2=
 if [ ${#L2[@]} -gt 0 ]; then sleep 60; lane "${L2[@]}" & P2=$!; fi
 wait $P1 ${P2:+$P2}
 kill $SYNC
-rsync -rlt "$LOCAL/" "$KEEP/"
+sync_keep
 date -Is > "$KEEP/ALL_DONE"
 echo "queue finished $(date -Is)" | tee -a "$KEEP/queue.txt"
 if [ "${AUTO_STOP:-1}" = 1 ] && [ -n "${RUNPOD_POD_ID:-}" ]; then
