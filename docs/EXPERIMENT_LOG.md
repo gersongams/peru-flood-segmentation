@@ -804,3 +804,34 @@ Branch `avance-sem13-ablacion-slicing` (from `310fb11`), M1 Pro clone, no-projec
   Synthetic files stayed in a scratch directory; nothing under `outputs/`.
 - Tests: `tests/test_slices.py`, `tests/test_transforms.py`, `tests/test_metrics.py`, 10 passed.
   `tests/test_hires.py` needs torch and runs on the pod.
+
+## 2026-12-11/16 — Sprint 13 (M4, M2): RunPod sessions (OpenSpec change `sprint13-ablation-slicing`)
+
+Branch `avance-sem13-ablacion-slicing`. All runs: train `peru-train`, select `peru-dev`, 3 seeds; no
+test split read. Queue `scripts/cloud/run_sprint13.sh`; each run does fit → `validate` of the best
+checkpoint with `SaveValPredictions` (dev logits) → `scripts/slice_counts.py`, which checks that
+the count-based water IoU equals the logged best `val/IoU_Flood` to 4 decimals. Infrastructure
+problems and fixes: METHODS_NOTES 2026-12-12.
+
+Pods (all RTX 4090, Secure Cloud, 0.89 USD/h, image `runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`):
+
+| Pod | Data centre | Use | Outcome |
+|---|---|---|---|
+| `fwi5wcjmn8ymwj` | US-IL-1 | smoke runs; first queue | CPUs at ≈ 693 MHz (10M-step Python loop 6.2 s), ≈ 2 min per U-Net epoch; all runs discarded (kept on its volume as `sprint13_lento_descartado`, not used); stopped 2026-12-12 06:57 UTC |
+| `2hlsi10opwelsr` | EUR-IS-2 | queue from 2026-12-12 03:37 UTC (commit `5fbf1b0`) | 8 runs finished (table below); the 40 GB volume filled with stale checkpoints at ≈ 06:28 UTC, so later work stayed on the container disk and was lost when the pod stopped (09:21 UTC) |
+| `76k8yu9y0g2ctt` | EUR-IS-2 | RunPod migration of `2hlsi10opwelsr` | stopped by RunPod after migrating; no free GPU to start it; not used |
+| `ev1x333elgpfdk` | US-NC-1 | remaining 10 runs from 2026-12-16 04:27 UTC (commit `fee5bfb`) | in progress |
+
+Runs finished on `2hlsi10opwelsr` (commit `5fbf1b0`; best dev water IoU, count check passed for each):
+
+| Run | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| `unet_indices` (M4) | 0.9368 | 0.9404 | 0.9375 |
+| `ref_unet` | 0.9397 | 0.9386 | (resumed on `ev1x333elgpfdk` from epoch 32) |
+| `terramind_hires` (M2) | 0.9461 | 0.9445 | (on `ev1x333elgpfdk`) |
+| `ref_terramind_v1_base` | 0.9281 | (on `ev1x333elgpfdk`) | (on `ev1x333elgpfdk`) |
+
+Source: `outputs/sprint13/queue.txt`, `outputs/sprint13/counts/*.csv`, `outputs/sprint13/logs/`
+(copied from the volume of `2hlsi10opwelsr`; logits and checkpoints of these runs stay on that
+volume). The ref_unet seed-2 run resumed from its last checkpoint on the volume (epoch 32), on a
+different machine; this is noted for that run. Costs and the remaining runs: added when the queue ends.
