@@ -80,7 +80,7 @@ one_run() {  # variant seed [extra fit args]
   local rc=$?
   echo "$v seed$s fit exit=$rc $(date -Is)" | tee -a "$LOCAL/queue.txt"
   [ $rc -eq 0 ] || return $rc
-  local ck; ck=$(ls "$run"/checkpoints/best-*.ckpt | head -1)
+  local ck; ck=$(ls -t "$run"/checkpoints/best-*.ckpt | head -1)  # newest = current best (saved only on improvement)
   # shellcheck disable=SC2086
   uv run terratorch validate $cfg --ckpt_path "$ck" --data.init_args.num_workers "$NUM_WORKERS" \
     --trainer.logger.init_args.save_dir "$LOCAL/$v" --trainer.logger.init_args.version "seed${s}_validate" \
