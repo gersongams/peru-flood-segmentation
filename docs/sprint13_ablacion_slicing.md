@@ -248,7 +248,7 @@ La regla quedó escrita antes de ver ningún resultado ([`METHODS_NOTES.md`](MET
 
 | Comparación | Referencia | Variante | Diferencia [IC 95 %] | ¿Se adopta? |
 |---|---|---|---|---|
-| M4: U-Net + índices | pendiente | pendiente | pendiente | pendiente |
+| M4: U-Net + índices | 0.9389 ± 0.0007 | 0.9383 ± 0.0019 | −0.0007 [−0.0045; +0.0020] | **No** |
 | M2: TerraMind + rama | pendiente | pendiente | pendiente | pendiente |
 | M2: Prithvi + rama | pendiente | pendiente | pendiente | pendiente |
 
@@ -257,6 +257,47 @@ Además:
 - una figura con las diferencias de los segmentos explicativos;
 - la comparación de los modelos fundacionales con rama frente a la U-Net en la franja del borde
   (¿se cierra la brecha?).
+
+### 4.5. Resultado de M4: los índices no mejoran la U-Net
+
+Las seis corridas terminaron: U-Net con índices y U-Net de referencia, semillas 0, 1 y 2, en la
+misma instancia y con el mismo código. En cada corrida, el IoU calculado con los conteos coincidió
+con el IoU registrado por el entrenamiento. Reporte completo: `outputs/sprint13/report/m4/`; copia
+de la tabla en [`figs/sprint13/m4_report.csv`](figs/sprint13/m4_report.csv).
+
+- **Decisión.** El IoU global baja 0.0007, con un IC 95 % de [−0.0045; +0.0020]. La regla exigía
+  una mejora mayor que 0.0047, así que **M4 no se adopta**. Sin los 8 recortes dudosos, la
+  conclusión es la misma: −0.0011, IC [−0.0051; +0.0017].
+- **Segmento objetivo.** En el agua de bajo contraste (NDWI entre −0.1 y 0.1), el IoU pasa de
+  0.520 a 0.517, con un IC [−0.030; +0.017]. No hay un cambio medible justo donde se esperaba
+  que M4 ayudara.
+- **Lo que sí cambia.** Los índices desplazan *qué* agua encuentra el modelo:
+  - el *recall* sube 0.035 (IC [+0.010; +0.075]) en el agua de NDWI muy bajo (< −0.1), que es el
+    0.8 % del agua de `peru-dev`;
+  - baja cerca de 0.009 en el agua de NDWI entre 0.1 y 0.3;
+  - el efecto neto es nulo.
+
+  Como se miran cinco segmentos explicativos, este patrón se presenta como algo por comprobar, no
+  como un hallazgo.
+- **Coherencia.** En la semana 5, los índices tampoco mejoraron al *gradient boosting*. Todo
+  indica que la red convolucional ya calcula, a partir de las 13 bandas, lo que aportan MNDWI y
+  NDWI.
+
+![Diferencias por segmento en M4](figs/sprint13/m4_slices_delta.png)
+
+*Figura 5. M4: diferencia entre la U-Net con índices y la U-Net de referencia en el IoU global y
+en los segmentos explicativos, con su IC 95 % por *bootstrap* de recortes. En azul, todos los
+recortes; en naranja, sin los recortes dudosos.*
+
+**Comprobación de la referencia.** La U-Net de referencia reentrenada en la instancia del sprint
+quedó algo por debajo de las corridas de octubre:
+- IoU global 0.9389 frente a 0.9415. La diferencia, −0.0026, está dentro de la variación entre
+  corridas repetidas (0.0047).
+- Franja del borde 0.729 frente a 0.740.
+- Bajo contraste 0.520 frente a 0.531.
+
+La comparación usa la referencia de la misma instancia, así que las dos partes comparten
+instancia, código y carga de datos.
 
 ## 5. Limitaciones conocidas
 
