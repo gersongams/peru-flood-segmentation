@@ -26,6 +26,11 @@ export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:Tr
 NAME=${RUN_NAME:-sprint13}
 LOCAL=/root/outputs/$NAME KEEP=/workspace/outputs/$NAME
 mkdir -p "$LOCAL/logs" "$LOCAL/counts" "$KEEP"
+# After a pod stop: bring back the queue record, logs and counts from the volume first, so the
+# periodic sync to $KEEP extends them instead of overwriting them (run directories stay on the
+# volume; an unfinished one is brought back by one_run).
+[ -f "$KEEP/queue.txt" ] && rsync -rlt --exclude 'lightning_logs/' --exclude ALL_DONE "$KEEP/" "$LOCAL/"
+rm -f "$KEEP/ALL_DONE"
 PERU=(-c configs/datasets/peru_unosat.yaml -c configs/datasets/npy_cache.yaml -c configs/trainer/cuda.yaml)
 # Data workers per training process. Loading is CPU-bound (~0.3-0.4 s per chip through TerraTorch's
 # rioxarray path, measured on the pod); 2 lanes × 8 workers use the pod's ~18-CPU quota. A loader
@@ -47,6 +52,12 @@ one_run() {  # variant seed [extra fit args]
   local cfg; cfg=$(configs "$v") || { echo "unknown variant $v"; return 1; }
   local run=$LOCAL/$v/lightning_logs/seed$s log=$LOCAL/logs/${v}_seed$s.log
   [ -f "$KEEP/$v/lightning_logs/seed$s/done" ] && { echo "$v seed$s already done"; return 0; }
+  # A pod stop wipes $LOCAL (container disk) but not $KEEP (volume, synced every 10 min): bring an
+  # unfinished run back from the volume so it resumes from its last checkpoint.
+  if [ ! -f "$run/checkpoints/last.ckpt" ] && [ -f "$KEEP/$v/lightning_logs/seed$s/checkpoints/last.ckpt" ]; then
+    mkdir -p "$run" && rsync -rlt "$KEEP/$v/lightning_logs/seed$s/" "$run/"
+    echo "$v seed$s resumed from the volume copy $(date -Is)" | tee -a "$LOCAL/queue.txt"
+  fi
   local resume=(); [ -f "$run/checkpoints/last.ckpt" ] && resume=(--ckpt_path "$run/checkpoints/last.ckpt")
   # shellcheck disable=SC2086
   uv run terratorch fit $cfg --trainer.logger.init_args.save_dir "$LOCAL/$v" \

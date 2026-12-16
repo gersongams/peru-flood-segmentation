@@ -14,10 +14,12 @@ B=$(mktemp -d)/repo.bundle
 git bundle create "$B" "${REF:-main}"
 rsync -rltz -e "$SSH" "$B" scripts/cloud/setup_pod.sh "root@$HOST:/workspace/"
 # Only what the Peru runs read; data/ keeps the repo layout so the configs work unchanged.
+#   PERU_DEST=/workspace/data_peru_v1 ...         # sprint 13: keep Peru v1 on the volume, outside the repo
+#                                                 # (scripts/cloud/prepare_pod_data.sh builds the local copy)
 if [ "${SYNC_PERU:-1}" = 1 ]; then
-  $SSH "root@$HOST" mkdir -p /workspace/peru-flood-segmentation/data/peru
-  rsync -rltz --stats -e "$SSH" data/peru/unosat2023 data/peru/emsr2017 \
-    "root@$HOST:/workspace/peru-flood-segmentation/data/peru/"
+  DEST=${PERU_DEST:-/workspace/peru-flood-segmentation/data/peru}
+  $SSH "root@$HOST" mkdir -p "$DEST"
+  rsync -rltz --stats -e "$SSH" data/peru/unosat2023 data/peru/emsr2017 "root@$HOST:$DEST/"
 fi
 if [ "${SYNC_S1F11:-0}" = 1 ]; then
   D=data/sen1floods11/v1.1
