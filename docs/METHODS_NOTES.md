@@ -3519,3 +3519,50 @@ while two trainings ran). With 4 workers per training only half of the ≈ 18-CP
 the queue now gives each training 8 workers (`NUM_WORKERS`, fit and validate). This is a loader
 setting, not part of the experiment, and variants and references use the same value. Smoke run
 after the precision fix: `unet_indices` count IoU equals the logged 0.7585 (check passes).
+
+## 2026-12-16: Sprint 13, M4 result (U-Net + MNDWI/NDWI channels): not adopted
+
+**Runs.** `unet_indices` and `ref_unet`, seeds 0–2.
+- Pod `2hlsi10opwelsr`, commit `5fbf1b0`, except `ref_unet` seed 2.
+- `ref_unet` seed 2 resumed from its epoch-32 checkpoint on pod `ev1x333elgpfdk` (commit `fee5bfb`; same code for the model and data).
+- The count check (count-based IoU = logged best `val/IoU_Flood`, 4 decimals) passed for all six.
+- Report: `scripts/slice_report.py --experiment m4 --check-ref unet` → `outputs/sprint13/report/m4/`; copies in `docs/figs/sprint13/m4_report.csv` and `m4_slices_delta.png`.
+
+**Decision (pre-registered rule, global dev water IoU).**
+- Reference 0.9389 ± 0.0007; variant 0.9383 ± 0.0019.
+- Δ −0.0007, 95 % chip-bootstrap CI [−0.0045, +0.0020].
+- Threshold max(0.0047, 2 × 0.0019) = 0.0047. **Not adopted.**
+- Without the 8 doubtful dev chips: Δ −0.0011 [−0.0051, +0.0017]; same decision.
+
+**Explanatory slices (declared before the runs).**
+- **Low-contrast IoU** (−0.1 ≤ NDWI < 0.1, all labelled pixels): 0.5200 ± 0.0063 → 0.5171 ± 0.0118, Δ −0.0029 [−0.0303, +0.0168]. **No measurable change in the slice M4 targeted.**
+- **Water recall by NDWI band:**
+
+  | NDWI band (water pixels) | Δ recall [95 % CI] |
+  |---|---|
+  | < −0.1 | +0.0353 [+0.0102, +0.0751] |
+  | −0.1 to 0 | −0.0068 [−0.0408, +0.0199] |
+  | 0 to 0.1 | +0.0047 [−0.0363, +0.0319] |
+  | 0.1 to 0.3 | −0.0089 [−0.0228, +0.0005] |
+
+  - Without doubtful chips, the < −0.1 and 0.1 to 0.3 rows are +0.0353 [+0.0095, +0.0729] and −0.0104 [−0.0254, −0.0004].
+  - Reading: the indices move *which* water is found, more in the lowest-NDWI band (36,034 water px, 0.8 % of dev water) and slightly less in the 0.1–0.3 band (893,962 px), with no net gain.
+  - The < −0.1 gain is the only explanatory row whose CI excludes 0 with all chips. It is one of five explanatory rows, so it is reported as a pattern to check, not a finding.
+  - A plausible mechanism, not tested: MNDWI uses SWIR B11, which separates water from land where NIR is high (NDWI low), e.g. vegetated or very turbid water.
+
+**Reference check.** The same-pod U-Net reference is below the October runs:
+- global 0.9389 vs 0.9415 (−0.0026, inside the 0.0047 run-to-run variation measured in M1);
+- edge-band IoU 0.729 vs 0.740;
+- low-contrast IoU 0.520 vs 0.531.
+
+The decision uses the same-pod reference (METHODS_NOTES 2026-12-11), so both sides share pod, code and loader.
+
+**Agreement with earlier evidence.** In week 5, indices did not help gradient boosting either (0.926 ± 0.003 with indices vs 0.930 ± 0.001 raw bands, `notebooks/feature_engineering.ipynb`). A CNN with the 13 bands appears to compute what MNDWI/NDWI add.
+
+**Caveats.**
+- One dev split (174 chips, one event).
+- Three seeds.
+- Reference hyperparameters were not re-tuned for 15 channels, which is the ablation rule.
+- The low-contrast slice is where UNOSAT labels are least reliable (Finding 2).
+
+**Feeds:** course write-up `docs/sprint13_ablacion_slicing.md`; thesis Chapter III (feature engineering: explicit water indices do not improve the CNN); paper, ablation table.
