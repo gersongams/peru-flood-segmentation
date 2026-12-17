@@ -820,7 +820,7 @@ Pods (all RTX 4090, Secure Cloud, 0.89 USD/h, image `runpod/pytorch:1.0.2-cu1281
 | `fwi5wcjmn8ymwj` | US-IL-1 | smoke runs; first queue | CPUs at ≈ 693 MHz (10M-step Python loop 6.2 s), ≈ 2 min per U-Net epoch; all runs discarded (kept on its volume as `sprint13_lento_descartado`, not used); stopped 2026-12-12 06:57 UTC |
 | `2hlsi10opwelsr` | EUR-IS-2 | queue from 2026-12-12 03:37 UTC (commit `5fbf1b0`) | 8 runs finished (table below); the 40 GB volume filled with stale checkpoints at ≈ 06:28 UTC, so later work stayed on the container disk and was lost when the pod stopped (09:21 UTC) |
 | `76k8yu9y0g2ctt` | EUR-IS-2 | RunPod migration of `2hlsi10opwelsr` | stopped by RunPod after migrating; no free GPU to start it; not used |
-| `ev1x333elgpfdk` | US-NC-1 | remaining 10 runs from 2026-12-16 04:27 UTC (commit `fee5bfb`) | in progress |
+| `ev1x333elgpfdk` | US-NC-1 | remaining 10 runs, 2026-12-16 04:27–10:06 UTC (commit `fee5bfb`) | all 10 finished; self-stopped 10:51 UTC; results copied to the Mac 2026-12-17 (182 files, sizes checked) and the pod stopped |
 
 Runs finished on `2hlsi10opwelsr` (commit `5fbf1b0`; best dev water IoU, count check passed for each):
 
@@ -834,4 +834,23 @@ Runs finished on `2hlsi10opwelsr` (commit `5fbf1b0`; best dev water IoU, count c
 Source: `outputs/sprint13/queue.txt`, `outputs/sprint13/counts/*.csv`, `outputs/sprint13/logs/`
 (copied from the volume of `2hlsi10opwelsr`; logits and checkpoints of these runs stay on that
 volume). The ref_unet seed-2 run resumed from its last checkpoint on the volume (epoch 32), on a
-different machine; this is noted for that run. Costs and the remaining runs: added when the queue ends.
+different machine; this is noted for that run.
+
+Runs finished on `ev1x333elgpfdk` (commit `fee5bfb`; count check passed for each):
+
+| Run | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| `ref_unet` | | | 0.9385 (resumed) |
+| `terramind_hires` | | | 0.9472 |
+| `ref_terramind_v1_base` | | 0.9288 | 0.9293 |
+| `prithvi_hires` | 0.9384 | 0.9396 | 0.9386 |
+| `ref_prithvi_eo_v2_300` | 0.9196 | 0.9250 | 0.9208 |
+
+Results and decisions: METHODS_NOTES 2026-12-16 (M4, not adopted) and 2026-12-17 (M2, adopted
+for TerraMind and Prithvi). Reports: `outputs/sprint13/report/`; copies in `docs/figs/sprint13/`.
+Logits and checkpoints stay on the pod volumes: `2hlsi10opwelsr` for the first 8 runs,
+`ev1x333elgpfdk` for the other 10. The pods are stopped, not terminated.
+
+**Cost.** ≈ 22 USD in all, from the account balance read through the API: 15.00 → 1.91 USD
+(2026-12-11 → 12-15), then 51.01 → 41.97 USD (2026-12-16 → 12-17, after a top-up). This includes
+storage of stopped pods, the slow pod, and the runs lost when the volume filled.

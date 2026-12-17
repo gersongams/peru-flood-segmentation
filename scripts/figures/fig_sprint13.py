@@ -183,6 +183,55 @@ def fig_flujo() -> None:
     plt.close(fig)
 
 
+def fig_resultados() -> None:
+    """Six configurations of sprint 13 on four slices, from the slice reports (same pod, 3 seeds).
+    Sources: docs/figs/sprint13/{m4,m2_terramind,m2_prithvi}_report.csv (all chips)."""
+    import pandas as pd
+
+    def rows(name):
+        t = pd.read_csv(OUT / f"{name}_report.csv")
+        return t[t.chips == "todos los recortes"]
+
+    m4, tm, pr = rows("m4"), rows("m2_terramind"), rows("m2_prithvi")
+    configs = [  # (label, table, side, colour, hatch)
+        ("U-Net", m4, "ref", style.MODEL["unet"], None),
+        ("U-Net + índices (M4)", m4, "var", style.MODEL["unet"], "//"),
+        ("TerraMind", tm, "ref", style.MODEL["terramind_v1_base"], None),
+        ("TerraMind + rama (M2)", tm, "var", style.MODEL["terramind_v1_base"], "//"),
+        ("Prithvi", pr, "ref", style.MODEL["prithvi_eo_v2_300"], None),
+        ("Prithvi + rama (M2)", pr, "var", style.MODEL["prithvi_eo_v2_300"], "//"),
+    ]
+    panels = [
+        ("Todos los píxeles\n(IoU global; decide)", "all", "all", "iou"),
+        ("Franja de 1 px del borde\n(IoU)", "distance to water edge", "edge (≤1 px)", "iou"),
+        ("Cuerpos de agua < 1 ha\n(recall)", "water body size", "<1 ha", "recall"),
+        ("A ≥ 1.5 px del borde\n(IoU tolerante)", "tolerant", "scored (≥1.5 px from edge)", "iou"),
+    ]
+    fig, axes = plt.subplots(1, 4, figsize=(style.TEXT_WIDTH * 1.3, 2.8))
+    for ax, (title, s, v, m) in zip(axes, panels):
+        vals = []
+        for i, (lab, t, side, col, hatch) in enumerate(configs):
+            r = t[(t.slice == s) & (t.value == v)].iloc[0]
+            mean, sd = r[f"{side}_{m}"], r[f"{side}_{m}_std"]
+            vals.append(mean - sd)
+            ax.bar(i, mean, width=0.75, color=col, hatch=hatch, edgecolor="white", linewidth=0.5,
+                   yerr=sd, capsize=1.5, error_kw={"elinewidth": 0.6, "ecolor": style.INK})
+            ax.text(i, mean + sd, f"{mean:.3f}", ha="center", va="bottom", fontsize=5.3, rotation=90)
+        lo = max(0.0, min(vals) - 0.08)
+        hi = max(t[(t.slice == s) & (t.value == v)].iloc[0][f"var_{m}"] for _, t, *_ in configs[1::2])
+        ax.set_ylim(lo, min(1.0, max(hi, max(vals)) + 0.09))
+        ax.set_title(title, fontsize=7.3)
+        ax.set_xticks([])
+        ax.grid(axis="y")
+        ax.set_axisbelow(True)
+    handles = [Patch(facecolor=c, hatch=h, edgecolor="white", label=l) for l, _, _, c, h in configs]
+    fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.12), fontsize=6.8)
+    fig.suptitle("Sprint 13 en peru-dev: referencia y variante de cada modelo (misma instancia, 3 semillas; "
+                 "media ± desv. est.; ejes recortados)", fontsize=8, y=1.04)
+    fig.savefig(OUT / "fig_resultados_sprint13.png", dpi=200)
+    plt.close(fig)
+
+
 def main() -> None:
     style.apply()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -190,6 +239,7 @@ def main() -> None:
     fig_ejemplo()
     fig_resolucion()
     fig_flujo()
+    fig_resultados()
     print(f"wrote {sorted(p.name for p in OUT.glob('*.png'))}")
 
 
