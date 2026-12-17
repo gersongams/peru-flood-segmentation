@@ -3566,3 +3566,95 @@ The decision uses the same-pod reference (METHODS_NOTES 2026-12-11), so both sid
 - The low-contrast slice is where UNOSAT labels are least reliable (Finding 2).
 
 **Feeds:** course write-up `docs/sprint13_ablacion_slicing.md`; thesis Chapter III (feature engineering: explicit water indices do not improve the CNN); paper, ablation table.
+
+## 2026-12-17: Sprint 13, M2 result (full-resolution branch on TerraMind and Prithvi): adopted for both
+
+**Runs.** `terramind_hires`, `ref_terramind_v1_base`, `prithvi_hires`, `ref_prithvi_eo_v2_300`,
+seeds 0–2.
+- Seeds 0–1 of `terramind_hires` and seed 0 of `ref_terramind_v1_base`: pod `2hlsi10opwelsr`, commit `5fbf1b0`.
+- All others: pod `ev1x333elgpfdk`, commit `fee5bfb`, queue finished 2026-12-16 10:06 UTC.
+- The model, data and loader code are the same in both commits; the commits between them changed only the queue script (sync, resume, checkpoint choice) and documentation.
+- The count check passed for all 12 runs.
+
+Per-seed best dev water IoU:
+
+| Run | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| `terramind_hires` | 0.9461 | 0.9445 | 0.9472 |
+| `ref_terramind_v1_base` | 0.9281 | 0.9288 | 0.9293 |
+| `prithvi_hires` | 0.9384 | 0.9396 | 0.9386 |
+| `ref_prithvi_eo_v2_300` | 0.9196 | 0.9250 | 0.9208 |
+
+Reports: `outputs/sprint13/report/{m2_terramind,m2_prithvi}/`. Copies:
+`docs/figs/sprint13/m2_*_report.csv` and `*_slices_delta.png`.
+
+**Decisions (pre-registered rule, global dev water IoU).**
+
+| Model | Reference | Variant | Δ [95 % CI] | Threshold | Without the 8 doubtful chips | Decision |
+|---|---|---|---|---|---|---|
+| TerraMind | 0.9287 ± 0.0006 | 0.9459 ± 0.0014 | +0.0172 [+0.0145, +0.0206] | 0.0047 | +0.0173 [+0.0145, +0.0211] | **Adopted** |
+| Prithvi | 0.9218 ± 0.0029 | 0.9389 ± 0.0006 | +0.0171 [+0.0139, +0.0210] | 0.0057 | +0.0180 [+0.0149, +0.0219] | **Adopted** |
+
+**Explanatory slices (declared before the runs). Every prediction of the resolution hypothesis
+held for both models.**
+
+| Slice | Metric | TerraMind Δ [95 % CI] | Prithvi Δ [95 % CI] |
+|---|---|---|---|
+| Edge band (≤ 1 px) | IoU | +0.1073 [+0.0956, +0.1174] (0.673 → 0.781) | +0.1124 [+0.0997, +0.1232] (0.633 → 0.745) |
+| Water bodies < 1 ha | recall | +0.1966 [+0.1725, +0.2218] (0.481 → 0.678) | +0.1944 [+0.1679, +0.2221] (0.426 → 0.621) |
+| > 10 px from an edge (control) | IoU | −0.0002 [−0.0033, +0.0024] | −0.0016 [−0.0036, +0.0002] |
+| Boundary-tolerant (≥ 1.5 px from an edge) | IoU | +0.0006 [−0.0021, +0.0033] | −0.0019 [−0.0037, −0.0004] |
+
+- The control is unchanged for both models.
+- The boundary-tolerant IoU is unchanged for TerraMind and slightly lower for Prithvi.
+- The whole gain is in the edge band and the small water bodies. This is what replacing the
+  ×4 bilinear upsampling of 1/4-resolution decoder features with learned full-resolution features
+  should do, and not what a general capacity increase would do: that would also move pixels far
+  from edges.
+- Prithvi's small-body recall varies more across seeds (0.6205 ± 0.0792).
+
+**Comparison with the U-Net (descriptive; different models, no adoption rule).** Same-pod U-Net
+reference 0.9389 ± 0.0007. Δ against it (`fm_vs_unet_*`, `gap_terramind_ref` in
+`outputs/sprint13/report/`):
+
+| Model | Global IoU | Edge band IoU | < 1 ha recall | Tolerant IoU |
+|---|---|---|---|---|
+| TerraMind reference | −0.0102 [−0.0141, −0.0067] | −0.0556 | −0.0815 | −0.0009 [−0.0050, +0.0031] |
+| TerraMind + branch | **+0.0070 [+0.0043, +0.0104]** | +0.0518 | +0.1151 | −0.0003 |
+| Prithvi + branch | −0.0001 [−0.0030, +0.0023] | +0.0164 | +0.0577 | −0.0029 |
+
+- The TerraMind reference loses to the U-Net almost entirely at edges and small bodies: its
+  tolerant IoU equals the U-Net's.
+- TerraMind + branch is above the U-Net, mostly at edges and small bodies.
+- Prithvi + branch ties the U-Net.
+
+This supports the reading that the U-Net's advantage in this project came from output
+resolution, not from the encoders.
+
+**Reference check.**
+- The same-pod references against October: TerraMind 0.9287 vs 0.9265, Prithvi 0.9218 vs 0.9218.
+- Edge band 0.673 vs 0.667 and 0.633 vs 0.631.
+- Both are inside the run-to-run variation.
+
+**Consequences and decisions left to the authors.**
+1. **New best configuration on `peru-dev`: TerraMind v1-B + branch, 0.9459 ± 0.0014.** It replaces
+   the U-Net (0.9415 in October, 0.9389 on the same pod) as the best stable configuration.
+2. **No test evaluation was run.** Evaluating the new configuration on `peru-test` /
+   `peru-2017-test` would be a second use of those sets (all were used once, 2026-10-16). Whether
+   to do it, and how to declare it, is the authors' decision.
+3. **The system (HE3) still deploys the Peru-trained U-Net.** Switching costs inference time: the
+   foundation model is larger, which matters for the 15-min-per-tile criterion. This needs a
+   measurement before any change.
+
+**Caveats.**
+- One dev split, one event (2023), three seeds.
+- The branch adds parameters and the head differs. The slice pattern points to resolution, but no
+  "branch alone" control was run (a CNN branch with no foundation-model encoder).
+- The Prithvi reference's original head has an extra 256-channel conv layer; the branch model
+  replaces the whole head.
+- Prior art: Prithvi-CAFE also adds a CNN branch to Prithvi (METHODS_NOTES 2026-12-11); the
+  contribution here is the controlled ablation and the slice evidence, not the architecture.
+
+**Feeds:** course write-up `docs/sprint13_ablacion_slicing.md`; thesis Chapter III results and
+discussion (why the U-Net led; FM + branch as best model) and Chapter IV conclusions; paper, main
+ablation.
