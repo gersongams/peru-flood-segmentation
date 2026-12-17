@@ -62,4 +62,4 @@
   - limitations;
   - links;
   - week-14 deployment plan.
-- [ ] 6.3 METHODS_NOTES results entry; README row; update `docs/NEXT_STEPS.md`.
+- [x] 6.3 METHODS_NOTES results entry; README row; update `docs/NEXT_STEPS.md`.
