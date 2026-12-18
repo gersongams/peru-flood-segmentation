@@ -1,0 +1,30 @@
+# Sprint 13, action M4: U-Net + MNDWI and NDWI as input channels 14 and 15.
+# Overlay, after the reference command:
+#   terratorch fit -c configs/unet.yaml -c configs/datasets/peru_unosat.yaml -c configs/trainer/cuda.yaml \
+#     -c configs/variants/unet_indices.yaml
+# The only change against configs/unet.yaml: the index channels (transform, their two means/stds,
+# in_channels 15). The 13 band means/stds are those of configs/unet.yaml; the index statistics are
+# from peru-train (configs/stats/peru_train_indices.json, scripts/index_stats.py).
+data:
+  init_args:
+    means: [1626.916, 1396.035, 1364.061, 1218.228, 1466.073, 2386.903, 2845.613, 2622.958, 3077.482, 486.874, 63.779, 2030.648, 1179.166, -0.078472, -0.1591]
+    stds: [700.171, 739.095, 735.248, 864.937, 776.88, 921.368, 1084.373, 1022.634, 1196.443, 336.611, 143.999, 980.871, 764.608, 0.203817, 0.184052]
+    train_transform:
+      - class_path: albumentations.D4
+      - class_path: floodseg.transforms.AppendWaterIndices
+      - class_path: albumentations.pytorch.transforms.ToTensorV2
+    val_transform:
+      - class_path: floodseg.transforms.AppendWaterIndices
+      - class_path: albumentations.pytorch.transforms.ToTensorV2
+    test_transform:
+      - class_path: floodseg.transforms.AppendWaterIndices
+      - class_path: albumentations.pytorch.transforms.ToTensorV2
+model:
+  init_args:
+    model_args:  # repeated in full: a later config replaces a dict argument instead of merging it
+      model: Unet
+      backbone: resnet34
+      pretrained: imagenet
+      in_channels: 15
+      bands: [COASTAL_AEROSOL, BLUE, GREEN, RED, RED_EDGE_1, RED_EDGE_2, RED_EDGE_3, NIR_BROAD, NIR_NARROW, WATER_VAPOR, CIRRUS, SWIR_1, SWIR_2]
+      num_classes: 2

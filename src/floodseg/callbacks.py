@@ -41,7 +41,10 @@ class SaveValPredictions(pl.Callback):
         from pathlib import Path
 
         rest = {k: batch[k] for k in batch.keys() - {"image", "mask", "filename"}}
-        with torch.no_grad():
+        # Same precision context as the validation step (e.g. 16-mixed autocast on CUDA): Lightning
+        # does not wrap callback hooks in it, and an fp32 re-run flips some near-0.5 pixels, so the
+        # saved maps would not reproduce the logged IoU (sprint-13 smoke run: 0.6231 vs 0.6229).
+        with torch.no_grad(), trainer.precision_plugin.forward_context():
             out = pl_module.handle_full_or_tiled_inference(
                 batch["image"], pl_module.tiled_inference_on_validation, **rest).output
         out = out.float()

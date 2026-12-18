@@ -3232,3 +3232,429 @@ was replaced by a seven-day plan: two trainings at a time on the 4090 (as in the
 session) and overnight runs; adoption rule applied on day 5; M7 on day 6 if needed; one-time test
 evaluation on day 6. Priority if time runs short: M1, M3/M4, M6, M5, then M2 (highest risk; moves
 to the next sprint if unfinished). The 16-chip M3 variant runs only if time allows.
+
+## 2026-12-04: Sprint action M1, Bayesian hyperparameter search on Peru data (registered before the runs)
+
+**What and why.** The teacher asked that the sprint plan's M1 be the improvement presented
+(relayed by the co-author, 2026-12-04). The Peru-trained models still use the learning rates
+chosen on Sen1Floods11 (`docs/optimizacion_hiperparametros.md`); M1 searches learning rate,
+weight decay and batch size directly on Peru data. This entry fixes the method before any run.
+Branch `avance-sem12-busqueda-bayesiana`.
+
+**Method.** `scripts/optuna_search.py` (Optuna 5.1.0). One study per model, SQLite storage,
+`TPESampler(seed=0)`, `MedianPruner(n_startup_trials=5, n_warmup_steps=10)`, direction maximise.
+Each trial is one `terratorch fit` process with the Peru-only command of the 2026-10-13/14 runs
+(`configs/<model>.yaml` + `configs/datasets/peru_unosat.yaml` + `configs/trainer/cuda.yaml`,
+16-mixed, RTX 4090) and three overrides: `optimizer.init_args.lr`,
+`optimizer.init_args.weight_decay`, `data.init_args.batch_size`. Everything else is unchanged
+(Dice loss, AdamW, ReduceLROnPlateau, early stopping with patience 20, 100-epoch cap, D4
+augmentation, each model's normalization). Train on `peru-train` (753 chips), select on
+`peru-dev` (174 chips); no test split is read. All trials use seed 0. The driver reads the
+trial's `metrics.csv`, reports `val/IoU_Flood` per epoch and kills the process when the pruner
+fires. Trial value = best dev water IoU over the epochs of the trial (the checkpoint rule of
+all earlier runs). Search space (plan §3.1): U-Net, 20 trials, lr log-uniform 1e-5–1e-3, weight
+decay log-uniform 1e-3–0.3, batch 4/8/16; TerraMind v1-B, 10 trials, lr 1e-5–3e-4, weight decay
+1e-3–0.1, batch 4/8. Prithvi is not searched (plan). A trial counts toward the 20/10 when it
+completes or is pruned; a crashed trial does not.
+
+**M0 (run-to-run variation).** Before the search, each model's current configuration is trained
+again with seed 0 on the same pod (U-Net lr 1e-4, wd 0.05, batch 8; TerraMind lr 2e-5, AdamW
+default wd 0.01, batch 8). Variation = |M0 − October seed-0 value| (0.9397 U-Net, 0.9275
+TerraMind, `outputs/runs_cloud/summary_peru_dev.csv`).
+
+**Confirmation and adoption.** The 3 best completed trials per model are repeated with seeds 1
+and 2. Baseline = the October 3-seed means (U-Net 0.9415 ± 0.0019, TerraMind 0.9265 ± 0.0025).
+A configuration is adopted only if its 3-seed mean exceeds the baseline mean by more than the
+M0 variation and by more than twice the between-seed standard deviation (plan §4). The plan does
+not say whose standard deviation; the larger of baseline and candidate is used (authors' reading,
+fixed here before the runs). Trial values are selected on `peru-dev` and are optimistic; they
+order configurations and are not a final measure (plan §4).
+
+**Departures from the plan, fixed before the runs.** (1) The two models run side by side on one
+GPU, each as its own chain M0 → search → confirmation, instead of all searches before all
+confirmations; the chains do not share information, so the result is the same. (2) The CSV
+logger flushes every logged step so the pruner sees each epoch; this changes file writes only.
+(3) Pruned runs are killed and keep no checkpoint. (4) M2–M7 are not part of this run.
+
+**Checks.** Local smoke test on MPS with the demo trainer overlay (3 trials, pruning forced with
+startup 1 / warm-up 0): one trial completed, two were pruned and stopped, study resumed from the
+SQLite file, report written.
+
+**Feeds:** course deliverable (week 12); thesis Chapter III (model selection) if a configuration
+is adopted; `docs/EXPERIMENT_LOG.md` entry after the runs.
+
+## 2026-12-05: M1 as run (U-Net only), result and decision
+
+**What was run and why it differs from the 2026-12-04 entry.** The RunPod balance (5.89 USD) paid
+for about five and a half hours of one RTX 4090, so the authors ran a reduced M1: U-Net only (no
+TerraMind), M0 with seed 0, a search limited to 20 trials or 175 minutes, and confirmation of the
+best completed trial only (not the best three) with seeds 1 and 2. To fit the time, two search
+processes shared one Optuna study on the same GPU, so two trials trained at once and TPE proposed
+each trial without the result of the one still running. Everything else follows the 2026-12-04
+entry (space, pruner, splits, trial value, adoption rule).
+
+**Correction during the run: duplicate sampler seed.** Both search processes were started with
+`TPESampler(seed=0)`, so the second process proposed what the first had proposed: trial 1 has
+the configuration of trial 0 and trial 4 that of trial 2. Fix (commit `b079045`): each process
+takes its own sampler seed (`--sampler-seed`). On the pod the duplicate process was stopped when
+trial 4 finished (01:19 UTC) and replaced by one with sampler seed 1. Trial 6, proposed by the
+old process 2 s before it was stopped, never trained and stays `RUNNING` in the database; it is
+excluded. The duplicate trials are kept as a second measure of run-to-run variation.
+
+**Run-to-run variation (same configuration, same seed, same pod).** M0 0.9382 against the
+October seed-0 value 0.9397: 0.0015. Trials 0 and 1: 0.9410 and 0.9378, 0.0033. Trials 2 and 4:
+0.9367 and 0.9414, 0.0047. The largest, 0.0047, is used as the run-to-run variation; it is
+larger than the between-seed standard deviation of the baseline (0.0019). Training with 16-mixed
+precision on CUDA is not bit-reproducible here.
+
+**Search outcome.** 20 trials: 6 completed (0–4 and 19), 13 pruned after 11–22 epochs, 1 never
+trained (trial 6). Completed values lie between 0.9354 and 0.9414
+(`outputs/m1/report/trials_unet.csv`). Best: trial 4, lr 1.96e-4, weight decay 0.0121, batch 8,
+0.9414. Because of the duplicates, only four different configurations trained to the end.
+
+**Confirmation and decision.** Trial 4's configuration with seeds 0, 1, 2: 0.9414, 0.9383,
+0.9388; mean 0.9395, standard deviation 0.0017 (`outputs/m1/runs.jsonl`). Baseline: 0.9415 ±
+0.0019. The candidate is 0.0020 below the baseline, so the rule (above the baseline by more than
+0.0047 and more than 2 × 0.0019) is not met. **The configuration is not adopted; the U-Net keeps
+lr 1e-4, weight decay 0.05, batch 8.** With trial 2 as the seed-0 value instead of trial 4, the
+mean would be 0.9379; the decision is the same.
+
+**Caveats.** (1) The confirmation started when the first process reached the 20-trial count
+(about 01:52 UTC), while trial 19 was still training; trial 19 ended at 0.9410, below trial 4, so
+the choice of the best trial did not change. (2) The median pruner compared every later trial
+with the five start-up trials, which all had lr ≥ 1.25e-4 and learned fast. Trials with lower
+learning rates were stopped early even when close to the current configuration: trial 7 (lr
+6.8e-5, wd 0.061, batch 8) at epoch 15 with 0.910, trial 11 (lr 6.9e-5, wd 0.050, batch 8) at
+epoch 22 with 0.923. The search therefore says little about configurations that converge
+slowly; a rerun should use a longer warm-up or no pruning. (3) The differences among completed
+trials (0.006) are of the size of the run-to-run variation (0.005), so the trial order is not
+reliable. (4) One model, seed 0 in the search, `peru-dev` only. (5) Checkpoints of these runs were
+not kept (EXPERIMENT_LOG 2026-12-04/05); no later analysis needs them since nothing was adopted.
+
+**What the result supports.** In this space and with this budget, no configuration found on Peru
+data improves on the learning rate chosen with Sen1Floods11. It does not show that the current
+configuration is optimal.
+
+**Feeds:** course deliverable (week 12), `docs/m1_busqueda_bayesiana.md`; thesis Chapter III,
+model selection (a sentence stating that a search on Peru data did not change the U-Net
+hyperparameters), if the authors decide to report it.
+
+## 2026-12-11: Sprint 13 (course weeks 13–14), M2 and M4 as ablations with slice analysis (registered before any run)
+
+**What and why.** The course's last sprint asks for one experiment (optionally two) against the
+best stable configuration of the previous sprint. After M1, that configuration is still the
+Peru-only U-Net (0.9415 ± 0.0019 dev water IoU). The authors chose the two week-11 actions that
+target measured error slices: **M4** (MNDWI and NDWI as extra U-Net inputs, aimed at
+low-contrast water) and **M2** (a full-resolution branch on TerraMind and Prithvi, aimed at
+water edges and small water bodies). OpenSpec change `sprint13-ablation-slicing` holds the
+design.
+
+**Mechanism behind M2 (read from TerraTorch 1.2.13 source, not measured).** In the foundation
+models' path, `LearnedInterpolateToPyramidal` gives features at 1/4, 1/8, 1/16 and 1/32 of the
+input. TerraTorch's `UNetDecoder` (smp `UnetDecoder`, channels [512, 256, 128, 64]) ends at 1/4
+resolution: its last block upsamples to the duplicated 1/4 skip. `PixelWiseModel` then upsamples
+the 2-class logits ×4 bilinearly. The U-Net (smp, ResNet-34) decodes to full resolution with
+skips at 1/2. So the foundation models never form features finer than 4 × 4 pixels. M2 tests
+whether that explains their deficit in the 1 px edge band.
+
+**Variants** (one change each; everything else equals the reference config: data, splits, Dice
+loss, AdamW with the reference lr and weight decay, batch size, D4, ReduceLROnPlateau, early
+stopping on dev IoU with patience 20, epoch cap, 16-mixed precision on an RTX 4090; seeds 0, 1,
+2; train `peru-train`, select `peru-dev`):
+- **M4 `unet_indices`.** `floodseg.transforms.AppendWaterIndices` appends MNDWI = (B03 − B11) /
+  (B03 + B11) and NDWI = (B03 − B08) / (B03 + B08). These are computed from the raw L1C DN, with
+  1e-6 added to the denominator, after D4 and before normalization. The two new channels are
+  standardized with mean and std over all pixels of the 753 `peru-train` chips
+  (`configs/stats/peru_train_indices.json`, `scripts/index_stats.py`). The 13 band statistics are
+  unchanged. `in_channels` 15: SMP adapts the ImageNet first convolution as it already does for
+  13 channels.
+  - Rejected: precomputed 15-band files (≈ 20 GB float32, a second copy of the data); M4 on the
+    foundation models (extra channels do not fit their pretrained patch embedding).
+- **M2 `terramind_hires`, `prithvi_hires`.** `floodseg.hires.HiResBranchModel` builds the
+  unchanged encoder–neck–decoder with `EncoderDecoderFactory` and the reference `model_args`, and
+  replaces only what follows the decoder:
+  - **Branch:** a CNN on the model's normalized input (the 13 bands for TerraMind, the 6
+    Prithvi bands for Prithvi, as each reference config feeds them) with two 3×3 conv-BN-ReLU at
+    full resolution (32 ch), one stride-2 block to 1/2 (64 ch) and one to 1/4 (64 ch).
+  - **Fusion:**
+    - concat(decoder output at 1/4, branch 1/4) → conv block (64);
+    - bilinear ×2, concat(branch 1/2) → conv block (64);
+    - ×2, concat(branch 1/1) → conv block (32);
+    - head: dropout 0.1 and a 1×1 conv to 2 classes.
+  - The whole model trains with the reference lr; a separate lr for the new layers would be a
+    second change.
+  - Rejected:
+    - UperNet (works at 1/16 here);
+    - 2× input upsampling (4× tokens, memory and time);
+    - an edge-weighted loss, which tests "edges are under-weighted" rather than "resolution is
+      lost". It is kept only as the fallback if the branch cannot be trained.
+
+**Related work (do not claim the branch as new).** Prithvi-CAFE (Kaushik, Maurya & Tellman,
+arXiv 2601.02315, 2026; `docs/REFERENCES.md`) already pairs Prithvi with a CNN branch for flood
+mapping. It feeds the 6 HLS bands to Prithvi and the remaining channels to the CNN branch (its
+band list is not stated). Here the branch reads the same input as the model and serves as a
+controlled ablation of resolution, not as a new architecture. Its design is ours and was not
+copied from Prithvi-CAFE, whose architecture details were not read for this note.
+
+**Adoption rule (decided by the authors 2026-12-11: global IoU decides, slices explain).** A
+variant is adopted only if its 3-seed mean dev water IoU exceeds the reference mean by more than
+max(0.0047, 2 × the larger seed std of the two groups). The 0.0047 is the run-to-run variation
+measured in M1 (same configuration and seed). The references are the October Peru-only runs of
+`configs/frozen.yaml` (U-Net 0.9415 ± 0.0019, TerraMind 0.9265 ± 0.0025, Prithvi 0.9218 ±
+0.0006). They were trained on another pod and commit, and the run-to-run term absorbs this.
+
+**Slices (explain, do not decide).** All slices are computed from the label and the 13-band chip
+(`floodseg.slices`), over labelled pixels, with prediction = logit > 0:
+- distance to the label water edge (≤ 1, 2–3, 4–10, > 10 px);
+- water-body size (< 1, 1–10, 10–100, > 100 ha; recall);
+- contrast (NDWI < −0.1, −0.1 to 0.1, ≥ 0.1, all pixels);
+- water NDWI (5 bands, recall);
+- distance to thick cloud;
+- boundary-tolerant (≥ 1.5 px from an edge);
+- date;
+- label-quality flag of `docs/peru_doubtful_chips.md`;
+- chip water fraction.
+
+Bins match `scripts/analyze_dev.py` so the October numbers can be reproduced.
+
+Pre-declared explanatory slices:
+- **M2:** edge-band IoU, recall on bodies < 1 ha, tolerant IoU, and IoU beyond 10 px as a control.
+- **M4:** IoU in −0.1 ≤ NDWI < 0.1 and water recall per NDWI band.
+
+All other slices are exploratory.
+
+**Uncertainty.** Δ (variant − reference) with a 95 % CI from 2,000 chip bootstrap resamples
+(numpy seed 0). Each resample uses the same chips for both groups; IoU is pooled per seed and
+averaged over seeds. Seeds are not paired across groups. The chip bootstrap is used because slice
+pixels cluster in few chips (Finding 2). Sensitivity: every table again without the dev chips
+flagged `doubtful` (all-blob flag).
+
+**Checks planned.**
+- Count-based global IoU equals each run's logged `val/IoU_Flood` to 4 decimals.
+- The reference counts reproduce the October global, edge-band and low-contrast IoU (0.9415,
+  0.740, 0.531 for the U-Net).
+- A 2-epoch smoke run of each variant on the pod.
+
+**No test split is read.** All test sets were used once (2026-10-16).
+
+**Feeds:** course deliverable weeks 13–14 (`docs/sprint13_ablacion_slicing.md`); thesis
+Chapter III discussion of why the U-Net beats the foundation models (M2), and feature-engineering
+discussion (M4); paper, ablation section.
+
+## 2026-12-11: Sprint 13, references re-trained on the same pod (registered before any result)
+
+**What and why.** Besides the October reference logits (pre-registered reference, counted on the
+M4 Max with `scripts/slice_counts.py`), the queue on pod `fwi5wcjmn8ymwj` also re-trains the three
+reference configs (`ref_unet`, `ref_terramind_v1_base`, `ref_prithvi_eo_v2_300`, seeds 0–2).
+They run after the variants, with the same commit, image and GPU.
+- M1 showed that repeated GPU runs differ by up to 0.0047 IoU; a same-pod reference removes the
+  pod/commit difference from the comparison.
+- The same-pod references are also the fallback if the October logits cannot be counted.
+
+**How they are used.**
+- The adoption decision keeps the pre-registered reference (October runs) when its counts are
+  available.
+- The comparison against the same-pod references is reported next to it as a check.
+- If the two references lead to different decisions, both are reported and the variant is not
+  called an improvement.
+- If the October counts are not available, the same-pod references are the reference, and the
+  write-up says so.
+- If the balance runs short, reference runs are cut first (they are queued last).
+
+## 2026-12-11: Sprint 13, October reference logits not available; same-pod references are the reference (before any result)
+
+The authors cannot reach the M4 Max that holds the October dev logits, so the October slice
+counts will not be computed. As the previous entry provides, the references re-trained on pod
+`fwi5wcjmn8ymwj` (`ref_unet`, `ref_terramind_v1_base`, `ref_prithvi_eo_v2_300`, seeds 0–2, same
+commit, image and GPU as the variants) are the reference for the adoption decision and for all
+slice comparisons.
+- **Check that replaces the spec's "October reference reproduced".** The same-pod references'
+  global dev IoU (mean ± std) is reported next to the October values in `configs/frozen.yaml`
+  (0.9415 ± 0.0019, 0.9265 ± 0.0025, 0.9218 ± 0.0006). Their edge-band and low-contrast IoU are
+  reported next to `docs/failure_analysis_dev.md` (U-Net 0.740 / 0.531, TerraMind 0.667 / 0.474,
+  Prithvi 0.631 / 0.452). A gap beyond the 0.0047 run-to-run variation is stated, not corrected.
+- **Ordering.** The reference runs are no longer optional: they are needed for the decision, so
+  they are not cut if the balance runs short. The variants without a reference would be
+  uninterpretable.
+
+## 2026-12-12: Sprint 13 smoke run on the pod, two infrastructure fixes (before any full run)
+
+The 2-epoch smoke run on pod `fwi5wcjmn8ymwj` found two problems. Neither changes the
+experiment's design, data values or metric.
+
+1. **Data loading starved the GPU.** Three causes, each measured on the pod:
+   - **Network volume.** `/workspace` on this pod is a network volume (MooseFS), and the first
+     smoke run read the chips from it at about 5 min per epoch. The data was copied to the
+     container's local disk.
+   - **CPU quota.** The quota is about 18 CPUs (`cpu.max` 1785000/100000), while 128 cores are
+     visible, so libraries started too many threads: one training process ran at 2,300 % CPU
+     with the GPU at 0 %. The queue now caps threads per process (`OMP_NUM_THREADS=4`, MKL and
+     OpenBLAS 4, GDAL 1; `scripts/cloud/run_sprint13.sh`).
+   - **Chip format.** The Peru v1 chips are deflate-compressed GeoTIFFs with one-row strips and
+     pixel interleaving. Reading one through TerraTorch's path (`rioxarray`, masked, fillna)
+     took 325 ms (raw `rasterio` read 244 ms).
+     - `scripts/cloud/decompress_chips.py` writes a working copy on the pod's local disk:
+       uncompressed, band-interleaved, one 512 × 512 block per band.
+     - Every one of the 2,990 GeoTIFFs was checked identical to the source: decoded array, dtype,
+       CRS, transform, nodata. Manifests and split lists were copied unchanged.
+     - Read time fell to 98 ms per chip (TerraTorch path) and 41 ms (raw `rasterio`).
+     - A first attempt, uncompressed but keeping the strips and pixel interleaving, gave 146 ms
+       and 108 ms.
+     - The tracked Peru v1 files and checksums are not changed; only the pod's working copy has
+       another storage layout.
+2. **Saved dev logits did not reproduce the logged IoU under mixed precision.**
+   - `SaveValPredictions` re-runs the forward pass in a callback hook, which Lightning does not
+     wrap in the 16-mixed autocast context used by the validation step.
+   - In the smoke run (2 epochs, U-Net + indices) the count-based IoU was 0.6231 against the
+     logged 0.6229, so the 4-decimal check of `slice_counts.py` failed, as designed.
+   - The callback now runs inside `trainer.precision_plugin.forward_context()`. That is a no-op
+     in fp32: the base precision plugin returns `nullcontext()`, so October's Mac fp32 logits
+     were not affected.
+   - Every saved map is now the one the metric scored. Reference and variant logits on the pod
+     both use the fixed callback.
+
+**Addendum (same day): data workers.** TerraTorch's per-chip loading on the pod costs ≈ 0.3–0.43 s
+of CPU (rioxarray image read 146 ms, label read 103 ms, D4 + indices + tensor ≈ 130 ms, measured
+while two trainings ran). With 4 workers per training only half of the ≈ 18-CPU quota was used, so
+the queue now gives each training 8 workers (`NUM_WORKERS`, fit and validate). This is a loader
+setting, not part of the experiment, and variants and references use the same value. Smoke run
+after the precision fix: `unet_indices` count IoU equals the logged 0.7585 (check passes).
+
+## 2026-12-16: Sprint 13, M4 result (U-Net + MNDWI/NDWI channels): not adopted
+
+**Runs.** `unet_indices` and `ref_unet`, seeds 0–2.
+- Pod `2hlsi10opwelsr`, commit `5fbf1b0`, except `ref_unet` seed 2.
+- `ref_unet` seed 2 resumed from its epoch-32 checkpoint on pod `ev1x333elgpfdk` (commit `fee5bfb`; same code for the model and data).
+- The count check (count-based IoU = logged best `val/IoU_Flood`, 4 decimals) passed for all six.
+- Report: `scripts/slice_report.py --experiment m4 --check-ref unet` → `outputs/sprint13/report/m4/`; copies in `docs/figs/sprint13/m4_report.csv` and `m4_slices_delta.png`.
+
+**Decision (pre-registered rule, global dev water IoU).**
+- Reference 0.9389 ± 0.0007; variant 0.9383 ± 0.0019.
+- Δ −0.0007, 95 % chip-bootstrap CI [−0.0045, +0.0020].
+- Threshold max(0.0047, 2 × 0.0019) = 0.0047. **Not adopted.**
+- Without the 8 doubtful dev chips: Δ −0.0011 [−0.0051, +0.0017]; same decision.
+
+**Explanatory slices (declared before the runs).**
+- **Low-contrast IoU** (−0.1 ≤ NDWI < 0.1, all labelled pixels): 0.5200 ± 0.0063 → 0.5171 ± 0.0118, Δ −0.0029 [−0.0303, +0.0168]. **No measurable change in the slice M4 targeted.**
+- **Water recall by NDWI band:**
+
+  | NDWI band (water pixels) | Δ recall [95 % CI] |
+  |---|---|
+  | < −0.1 | +0.0353 [+0.0102, +0.0751] |
+  | −0.1 to 0 | −0.0068 [−0.0408, +0.0199] |
+  | 0 to 0.1 | +0.0047 [−0.0363, +0.0319] |
+  | 0.1 to 0.3 | −0.0089 [−0.0228, +0.0005] |
+
+  - Without doubtful chips, the < −0.1 and 0.1 to 0.3 rows are +0.0353 [+0.0095, +0.0729] and −0.0104 [−0.0254, −0.0004].
+  - Reading: the indices move *which* water is found, more in the lowest-NDWI band (36,034 water px, 0.8 % of dev water) and slightly less in the 0.1–0.3 band (893,962 px), with no net gain.
+  - The < −0.1 gain is the only explanatory row whose CI excludes 0 with all chips. It is one of five explanatory rows, so it is reported as a pattern to check, not a finding.
+  - A plausible mechanism, not tested: MNDWI uses SWIR B11, which separates water from land where NIR is high (NDWI low), e.g. vegetated or very turbid water.
+
+**Reference check.** The same-pod U-Net reference is below the October runs:
+- global 0.9389 vs 0.9415 (−0.0026, inside the 0.0047 run-to-run variation measured in M1);
+- edge-band IoU 0.729 vs 0.740;
+- low-contrast IoU 0.520 vs 0.531.
+
+The decision uses the same-pod reference (METHODS_NOTES 2026-12-11), so both sides share pod, code and loader.
+
+**Agreement with earlier evidence.** In week 5, indices did not help gradient boosting either (0.926 ± 0.003 with indices vs 0.930 ± 0.001 raw bands, `notebooks/feature_engineering.ipynb`). A CNN with the 13 bands appears to compute what MNDWI/NDWI add.
+
+**Caveats.**
+- One dev split (174 chips, one event).
+- Three seeds.
+- Reference hyperparameters were not re-tuned for 15 channels, which is the ablation rule.
+- The low-contrast slice is where UNOSAT labels are least reliable (Finding 2).
+
+**Feeds:** course write-up `docs/sprint13_ablacion_slicing.md`; thesis Chapter III (feature engineering: explicit water indices do not improve the CNN); paper, ablation table.
+
+## 2026-12-17: Sprint 13, M2 result (full-resolution branch on TerraMind and Prithvi): adopted for both
+
+**Runs.** `terramind_hires`, `ref_terramind_v1_base`, `prithvi_hires`, `ref_prithvi_eo_v2_300`,
+seeds 0–2.
+- Seeds 0–1 of `terramind_hires` and seed 0 of `ref_terramind_v1_base`: pod `2hlsi10opwelsr`, commit `5fbf1b0`.
+- All others: pod `ev1x333elgpfdk`, commit `fee5bfb`, queue finished 2026-12-16 10:06 UTC.
+- The model, data and loader code are the same in both commits; the commits between them changed only the queue script (sync, resume, checkpoint choice) and documentation.
+- The count check passed for all 12 runs.
+
+Per-seed best dev water IoU:
+
+| Run | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| `terramind_hires` | 0.9461 | 0.9445 | 0.9472 |
+| `ref_terramind_v1_base` | 0.9281 | 0.9288 | 0.9293 |
+| `prithvi_hires` | 0.9384 | 0.9396 | 0.9386 |
+| `ref_prithvi_eo_v2_300` | 0.9196 | 0.9250 | 0.9208 |
+
+Reports: `outputs/sprint13/report/{m2_terramind,m2_prithvi}/`. Copies:
+`docs/figs/sprint13/m2_*_report.csv` and `*_slices_delta.png`.
+
+**Decisions (pre-registered rule, global dev water IoU).**
+
+| Model | Reference | Variant | Δ [95 % CI] | Threshold | Without the 8 doubtful chips | Decision |
+|---|---|---|---|---|---|---|
+| TerraMind | 0.9287 ± 0.0006 | 0.9459 ± 0.0014 | +0.0172 [+0.0145, +0.0206] | 0.0047 | +0.0173 [+0.0145, +0.0211] | **Adopted** |
+| Prithvi | 0.9218 ± 0.0029 | 0.9389 ± 0.0006 | +0.0171 [+0.0139, +0.0210] | 0.0057 | +0.0180 [+0.0149, +0.0219] | **Adopted** |
+
+**Explanatory slices (declared before the runs). Every prediction of the resolution hypothesis
+held for both models.**
+
+| Slice | Metric | TerraMind Δ [95 % CI] | Prithvi Δ [95 % CI] |
+|---|---|---|---|
+| Edge band (≤ 1 px) | IoU | +0.1073 [+0.0956, +0.1174] (0.673 → 0.781) | +0.1124 [+0.0997, +0.1232] (0.633 → 0.745) |
+| Water bodies < 1 ha | recall | +0.1966 [+0.1725, +0.2218] (0.481 → 0.678) | +0.1944 [+0.1679, +0.2221] (0.426 → 0.621) |
+| > 10 px from an edge (control) | IoU | −0.0002 [−0.0033, +0.0024] | −0.0016 [−0.0036, +0.0002] |
+| Boundary-tolerant (≥ 1.5 px from an edge) | IoU | +0.0006 [−0.0021, +0.0033] | −0.0019 [−0.0037, −0.0004] |
+
+- The control is unchanged for both models.
+- The boundary-tolerant IoU is unchanged for TerraMind and slightly lower for Prithvi.
+- The whole gain is in the edge band and the small water bodies. This is what replacing the
+  ×4 bilinear upsampling of 1/4-resolution decoder features with learned full-resolution features
+  should do, and not what a general capacity increase would do: that would also move pixels far
+  from edges.
+- Prithvi's small-body recall varies more across seeds (0.6205 ± 0.0792).
+
+**Comparison with the U-Net (descriptive; different models, no adoption rule).** Same-pod U-Net
+reference 0.9389 ± 0.0007. Δ against it (`fm_vs_unet_*`, `gap_terramind_ref` in
+`outputs/sprint13/report/`):
+
+| Model | Global IoU | Edge band IoU | < 1 ha recall | Tolerant IoU |
+|---|---|---|---|---|
+| TerraMind reference | −0.0102 [−0.0141, −0.0067] | −0.0556 | −0.0815 | −0.0009 [−0.0050, +0.0031] |
+| TerraMind + branch | **+0.0070 [+0.0043, +0.0104]** | +0.0518 | +0.1151 | −0.0003 |
+| Prithvi + branch | −0.0001 [−0.0030, +0.0023] | +0.0164 | +0.0577 | −0.0029 |
+
+- The TerraMind reference loses to the U-Net almost entirely at edges and small bodies: its
+  tolerant IoU equals the U-Net's.
+- TerraMind + branch is above the U-Net, mostly at edges and small bodies.
+- Prithvi + branch ties the U-Net.
+
+This supports the reading that the U-Net's advantage in this project came from output
+resolution, not from the encoders.
+
+**Reference check.**
+- The same-pod references against October: TerraMind 0.9287 vs 0.9265, Prithvi 0.9218 vs 0.9218.
+- Edge band 0.673 vs 0.667 and 0.633 vs 0.631.
+- Both are inside the run-to-run variation.
+
+**Consequences and decisions left to the authors.**
+1. **New best configuration on `peru-dev`: TerraMind v1-B + branch, 0.9459 ± 0.0014.** It replaces
+   the U-Net (0.9415 in October, 0.9389 on the same pod) as the best stable configuration.
+2. **No test evaluation was run.** Evaluating the new configuration on `peru-test` /
+   `peru-2017-test` would be a second use of those sets (all were used once, 2026-10-16). Whether
+   to do it, and how to declare it, is the authors' decision.
+3. **The system (HE3) still deploys the Peru-trained U-Net.** Switching costs inference time: the
+   foundation model is larger, which matters for the 15-min-per-tile criterion. This needs a
+   measurement before any change.
+
+**Caveats.**
+- One dev split, one event (2023), three seeds.
+- The branch adds parameters and the head differs. The slice pattern points to resolution, but no
+  "branch alone" control was run (a CNN branch with no foundation-model encoder).
+- The Prithvi reference's original head has an extra 256-channel conv layer; the branch model
+  replaces the whole head.
+- Prior art: Prithvi-CAFE also adds a CNN branch to Prithvi (METHODS_NOTES 2026-12-11); the
+  contribution here is the controlled ablation and the slice evidence, not the architecture.
+
+**Feeds:** course write-up `docs/sprint13_ablacion_slicing.md`; thesis Chapter III results and
+discussion (why the U-Net led; FM + branch as best model) and Chapter IV conclusions; paper, main
+ablation.

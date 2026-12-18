@@ -1,4 +1,29 @@
-# Next steps (handoff, updated 2026-10-17)
+# Next steps (handoff, updated 2026-12-17)
+
+## Sprint 13 outcome and decisions for the authors (2026-12-17)
+
+Branch `avance-sem13-ablacion-slicing` (local commits not pushed yet; push only on the authors'
+OK). Write-up: `docs/sprint13_ablacion_slicing.md`. Method and results: METHODS_NOTES 2026-12-11,
+-12, -16, -17.
+
+- **M2 adopted.** A full-resolution CNN branch on TerraMind v1-B and Prithvi-EO-2.0 adds +0.017
+  dev IoU to both. The gain is almost entirely in the 1 px edge band and in water bodies under
+  1 ha.
+- **New best dev configuration: TerraMind + branch, 0.9459 ± 0.0014.** It is above the same-pod
+  U-Net (0.9389), by +0.0070 [+0.0043, +0.0104].
+- **M4 not adopted** (water indices as U-Net channels).
+
+Decisions pending:
+1. **Test evaluation of TerraMind + branch.** This would be a second use of `peru-test` and
+   `peru-2017-test`; declare it if done.
+2. **Deployed model of the system (HE3).** Measure TerraMind + branch inference time per tile
+   before switching.
+3. **"Branch alone" control** (CNN branch without the foundation-model encoder). It would make the
+   M2 attribution to resolution stronger; ≈ 3 runs.
+4. **Thesis and paper.** Update Chapter III results/discussion (why the U-Net led; it was output
+   resolution) and the conclusions.
+5. **RunPod.** Four stopped pods keep volumes (storage ≈ 0.08 USD/h). `2hlsi10opwelsr` and
+   `ev1x333elgpfdk` hold the sprint-13 logits and checkpoints. Terminate only on the authors' OK.
 
 ## Thesis status and pending work (2026-10-17)
 

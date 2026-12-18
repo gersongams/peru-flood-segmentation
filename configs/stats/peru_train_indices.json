@@ -1,0 +1,16 @@
+{
+  "source": "Peru v1 UNOSAT 2023, peru-train (753 chips), all pixels, from raw L1C DN (floodseg.transforms.water_indices; scripts/index_stats.py)",
+  "pixels": 197394432,
+  "channels": [
+    "MNDWI",
+    "NDWI"
+  ],
+  "means": [
+    -0.078472,
+    -0.1591
+  ],
+  "stds": [
+    0.203817,
+    0.184052
+  ]
+}

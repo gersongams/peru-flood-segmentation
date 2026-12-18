@@ -745,3 +745,112 @@ has no macOS 13 wheel), so the data scripts ran in a throwaway environment witho
 Check: `scripts/freeze_peru.py --check` → "ok: 2990 chip files match their manifests; manifests and
 splits match the v1 record". The rebuild is bit-identical to Peru v1 despite the older geo library
 versions. No training.
+
+## 2026-12-04/05 — M1: Optuna search on Peru data, U-Net (RunPod; branch `avance-sem12-busqueda-bayesiana`)
+
+Pod `m70uqiq5fjbxeu` (RTX 4090, Secure Cloud US-NC-1, 0.89 USD/h, image
+`runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`), created 2026-12-04 23:12 UTC, terminated
+2026-12-05 05:17 UTC. Queue: `MODELS=unet WORKERS=2 TOP=1 N_unet=20 SEARCH_MINUTES=175
+scripts/cloud/run_m1.sh`, 23:56–02:26 UTC. Commits: `1c0d01f` (M0, first search worker,
+confirmation) and `b079045` (second search worker from 01:19 UTC, own sampler seed). Train
+`peru-train`, select `peru-dev`; no test split read. Method and decision: METHODS_NOTES 2026-12-04
+and 2026-12-05. Write-up: `docs/m1_busqueda_bayesiana.md`.
+
+Results in `outputs/m1/` (193 files verified against the pod by size and path): `runs.jsonl`,
+`optuna_unet.db`, `report/trials_unet.csv`, `report/historia_busqueda.png`, `logs/`, and
+`unet/lightning_logs/<run>/` (config, `metrics.csv`, provenance). **Checkpoints were not copied**
+(9 files, 2.6 GB; the transfer ran at about 0.4 MB/s and the balance did not cover it).
+
+Dev water IoU (best epoch), all from `outputs/m1/runs.jsonl`:
+
+| Run | lr | weight decay | batch | seed | IoU | epochs |
+|---|---|---|---|---|---|---|
+| `m0_seed0` (current configuration) | 1.00e-4 | 0.0500 | 8 | 0 | 0.9382 | 59 |
+| `trial00` | 1.25e-4 | 0.0591 | 4 | 0 | 0.9410 | 71 |
+| `trial01` (same as trial 0) | 1.25e-4 | 0.0591 | 4 | 0 | 0.9378 | 95 |
+| `trial02` | 1.96e-4 | 0.0121 | 8 | 0 | 0.9367 | 82 |
+| `trial03` | 3.83e-4 | 0.0204 | 8 | 0 | 0.9354 | 100 |
+| `trial04` (same as trial 2) | 1.96e-4 | 0.0121 | 8 | 0 | 0.9414 | 100 |
+| `trial19` | 1.85e-4 | 0.0091 | 4 | 0 | 0.9410 | 68 |
+| `top1_trial04_seed1` | 1.96e-4 | 0.0121 | 8 | 1 | 0.9383 | 58 |
+| `top1_trial04_seed2` | 1.96e-4 | 0.0121 | 8 | 2 | 0.9388 | 100 |
+
+Trials 5 and 7–18 (13 trials) were pruned after 11–22 epochs (`report/trials_unet.csv`). Trial 6
+never trained: its worker was stopped 2 s after proposing it, and it stays `RUNNING` in the
+database. Best configuration, 3 seeds: 0.9395 ± 0.0017, against the baseline 0.9415 ± 0.0019.
+**Not adopted; the current U-Net hyperparameters stay.** TerraMind was not searched.
+
+Cost: 5.41 USD (balance 5.89 → 0.48). The queue ended at 02:26 UTC and the pod stayed idle until
+05:17 UTC (about 2.5 USD) because the local command that watched for the end of the queue failed.
+`list-pods` after termination: no pods.
+
+## 2026-12-11 — Sprint 13 preparation: index statistics and slice pipeline check (no training)
+
+Branch `avance-sem13-ablacion-slicing` (from `310fb11`), M1 Pro clone, no-project uv environment
+(numpy, pandas, scipy, rasterio, albumentations 2.0.8). OpenSpec change `sprint13-ablation-slicing`.
+- `scripts/index_stats.py` → `configs/stats/peru_train_indices.json`: MNDWI mean −0.078472, std
+  0.203817; NDWI mean −0.1591, std 0.184052. Over the 753 `peru-train` chips, all pixels
+  (197,394,432), raw DN. No other split read.
+- `scripts/slice_counts.py` on synthetic logits (+10 on label water, −10 elsewhere) for the 174
+  `peru-dev` chips: count IoU 1.0000. The slice pixel counts reproduce the October failure
+  analysis (`docs/failure_analysis_dev.md`):
+  - water per NDWI band: 36,034 / 85,409 / 171,942 / 893,962 / 3,700,291 px;
+  - low-contrast water: 257,351 px;
+  - edge band: 2.9 % of labelled pixels.
+- `scripts/slice_report.py` on synthetic groups (2 % random flips vs 2 %, and 2 % vs 4 %):
+  - equal noise: Δ IoU +0.0000 [−0.0002, +0.0003];
+  - more noise: Δ −0.1101 [−0.1310, −0.0949].
+
+  Synthetic files stayed in a scratch directory; nothing under `outputs/`.
+- Tests: `tests/test_slices.py`, `tests/test_transforms.py`, `tests/test_metrics.py`, 10 passed.
+  `tests/test_hires.py` needs torch and runs on the pod.
+
+## 2026-12-11/16 — Sprint 13 (M4, M2): RunPod sessions (OpenSpec change `sprint13-ablation-slicing`)
+
+Branch `avance-sem13-ablacion-slicing`. All runs: train `peru-train`, select `peru-dev`, 3 seeds; no
+test split read. Queue `scripts/cloud/run_sprint13.sh`; each run does fit → `validate` of the best
+checkpoint with `SaveValPredictions` (dev logits) → `scripts/slice_counts.py`, which checks that
+the count-based water IoU equals the logged best `val/IoU_Flood` to 4 decimals. Infrastructure
+problems and fixes: METHODS_NOTES 2026-12-12.
+
+Pods (all RTX 4090, Secure Cloud, 0.89 USD/h, image `runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`):
+
+| Pod | Data centre | Use | Outcome |
+|---|---|---|---|
+| `fwi5wcjmn8ymwj` | US-IL-1 | smoke runs; first queue | CPUs at ≈ 693 MHz (10M-step Python loop 6.2 s), ≈ 2 min per U-Net epoch; all runs discarded (kept on its volume as `sprint13_lento_descartado`, not used); stopped 2026-12-12 06:57 UTC |
+| `2hlsi10opwelsr` | EUR-IS-2 | queue from 2026-12-12 03:37 UTC (commit `5fbf1b0`) | 8 runs finished (table below); the 40 GB volume filled with stale checkpoints at ≈ 06:28 UTC, so later work stayed on the container disk and was lost when the pod stopped (09:21 UTC) |
+| `76k8yu9y0g2ctt` | EUR-IS-2 | RunPod migration of `2hlsi10opwelsr` | stopped by RunPod after migrating; no free GPU to start it; not used |
+| `ev1x333elgpfdk` | US-NC-1 | remaining 10 runs, 2026-12-16 04:27–10:06 UTC (commit `fee5bfb`) | all 10 finished; self-stopped 10:51 UTC; results copied to the Mac 2026-12-17 (182 files, sizes checked) and the pod stopped |
+
+Runs finished on `2hlsi10opwelsr` (commit `5fbf1b0`; best dev water IoU, count check passed for each):
+
+| Run | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| `unet_indices` (M4) | 0.9368 | 0.9404 | 0.9375 |
+| `ref_unet` | 0.9397 | 0.9386 | (resumed on `ev1x333elgpfdk` from epoch 32) |
+| `terramind_hires` (M2) | 0.9461 | 0.9445 | (on `ev1x333elgpfdk`) |
+| `ref_terramind_v1_base` | 0.9281 | (on `ev1x333elgpfdk`) | (on `ev1x333elgpfdk`) |
+
+Source: `outputs/sprint13/queue.txt`, `outputs/sprint13/counts/*.csv`, `outputs/sprint13/logs/`
+(copied from the volume of `2hlsi10opwelsr`; logits and checkpoints of these runs stay on that
+volume). The ref_unet seed-2 run resumed from its last checkpoint on the volume (epoch 32), on a
+different machine; this is noted for that run.
+
+Runs finished on `ev1x333elgpfdk` (commit `fee5bfb`; count check passed for each):
+
+| Run | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| `ref_unet` | | | 0.9385 (resumed) |
+| `terramind_hires` | | | 0.9472 |
+| `ref_terramind_v1_base` | | 0.9288 | 0.9293 |
+| `prithvi_hires` | 0.9384 | 0.9396 | 0.9386 |
+| `ref_prithvi_eo_v2_300` | 0.9196 | 0.9250 | 0.9208 |
+
+Results and decisions: METHODS_NOTES 2026-12-16 (M4, not adopted) and 2026-12-17 (M2, adopted
+for TerraMind and Prithvi). Reports: `outputs/sprint13/report/`; copies in `docs/figs/sprint13/`.
+Logits and checkpoints stay on the pod volumes: `2hlsi10opwelsr` for the first 8 runs,
+`ev1x333elgpfdk` for the other 10. The pods are stopped, not terminated.
+
+**Cost.** ≈ 22 USD in all, from the account balance read through the API: 15.00 → 1.91 USD
+(2026-12-11 → 12-15), then 51.01 → 41.97 USD (2026-12-16 → 12-17, after a top-up). This includes
+storage of stopped pods, the slow pod, and the runs lost when the volume filled.

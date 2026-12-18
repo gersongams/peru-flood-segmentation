@@ -1,0 +1,28 @@
+# Sprint 13, action M2: TerraMind v1-B + full-resolution branch (floodseg.hires.HiResBranchModel).
+# Overlay, after the reference command:
+#   terratorch fit -c configs/terramind_v1_base.yaml -c configs/datasets/peru_unosat.yaml \
+#     -c configs/trainer/cuda.yaml -c configs/variants/terramind_hires.yaml
+# The only change against configs/terramind_v1_base.yaml: the model is wrapped. The inner
+# model_args are copied unchanged from that file; everything else (data, loss, lr, schedule) is
+# inherited. A custom `model` makes the task skip its model factory.
+model:
+  init_args:
+    model_factory: null
+    model:
+      class_path: floodseg.hires.HiResBranchModel
+      init_args:
+        in_channels: 13
+        model_args:
+          backbone: terramind_v1_base
+          backbone_pretrained: true
+          backbone_modalities: [S2L1C]
+          necks:
+            - name: SelectIndices
+              indices: [2, 5, 8, 11]
+            - name: ReshapeTokensToImage
+              remove_cls_token: false
+            - name: LearnedInterpolateToPyramidal
+          decoder: UNetDecoder
+          decoder_channels: [512, 256, 128, 64]
+          head_dropout: 0.1
+          num_classes: 2

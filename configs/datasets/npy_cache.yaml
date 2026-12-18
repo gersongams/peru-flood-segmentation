@@ -1,0 +1,5 @@
+# Sprint 13 pod runs: TerraTorch's generic datamodule with a dataset that reads <chip>.npy written by
+# scripts/cloud/build_npy_cache.py (identical arrays; floodseg.cached_data). Put it after the
+# dataset overlay. Only the loader changes; the data values and every other setting are unchanged.
+data:
+  class_path: floodseg.cached_data.CachedGenericNonGeoSegmentationDataModule
