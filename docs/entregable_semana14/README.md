@@ -16,7 +16,9 @@ modelo con sus sesgos y limitaciones. Esta carpeta reúne ese material.
 |---|---|
 | [`entregable_semana14.ipynb`](entregable_semana14.ipynb) | Cuaderno principal: tablas finales, diferencias con IC 95 % y figura final, regenerados desde `docs/figs/sprint13/*_report.csv` |
 | [`build_notebook.py`](build_notebook.py) | Genera el cuaderno (`uv run python docs/entregable_semana14/build_notebook.py`, luego `uv run jupyter nbconvert --to notebook --execute --inplace docs/entregable_semana14/entregable_semana14.ipynb`) |
-| [`fig_final_vs_unet.png`](fig_final_vs_unet.png) | Figura final: diferencia con la U-Net por segmento |
+| [`model_card.md`](model_card.md) | Tarjeta de modelo final: U-Net desplegada y TerraMind + rama, con sesgos y limitaciones |
+| [`data_card.md`](data_card.md) | Tarjeta de datos final (en español), con sesgos y limitaciones |
+| [`figs/`](figs/) | Las cuatro figuras del cuaderno y `tabla_final.csv` |
 
 **Resultados de partida (sprint 13, [`sprint13_ablacion_slicing.md`](../sprint13_ablacion_slicing.md)).**
 - M2 (rama a resolución completa) se adopta: +0.017 de IoU en TerraMind y en Prithvi.
