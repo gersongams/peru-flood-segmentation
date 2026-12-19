@@ -16,7 +16,7 @@ comprueban con `uv run python scripts/freeze_peru.py --check`.
 
 ## 1. Propósito
 
-Entrenar y evaluar la segmentación de agua de inundación con imágenes Sentinel-2 del Perú, sin
+Entrenar y evaluar la segmentación de agua en imágenes Sentinel-2 del Perú tomadas durante inundaciones, sin
 etiquetado manual. Las etiquetas salen de mapas de expertos convertidos en ráster con reglas fijas.
 
 ## 2. Imágenes
@@ -30,13 +30,13 @@ etiquetado manual. Las etiquetas salen de mapas de expertos convertidos en rást
 
 ## 3. Parte 1: UNOSAT 2023 (`peru-train`, `peru-dev`, `peru-test`)
 
-- **Evento:** ciclón Yaku, Lambayeque y Piura, marzo y abril de 2023.
-- **Etiquetas:** UNOSAT FL20230321PER, trazadas sobre Sentinel-2 (CC BY-SA). UNOSAT las declara
+- Evento: ciclón Yaku, Lambayeque y Piura, marzo y abril de 2023.
+- Etiquetas: UNOSAT FL20230321PER, trazadas sobre Sentinel-2 (CC BY-SA). UNOSAT las declara
   "preliminares, no validadas en campo".
-- **Ignorar (−1):** fuera del área analizada por UNOSAT, dentro de su capa de nubes, sin dato S2 o
+- Ignorar (−1): fuera del área analizada por UNOSAT, dentro de su capa de nubes, sin dato S2 o
   con nube gruesa (regla espectral fija).
-- **Tamaño:** 1291 recortes en 668 ubicaciones, en dos fechas (22 de marzo y 1 de abril).
-- **Partición:** bloques espaciales de 4 × 4 recortes (≈ 20 km) asignados al azar (semilla 0). Una
+- Tamaño: 1291 recortes en 668 ubicaciones, en dos fechas (22 de marzo y 1 de abril).
+- Partición: bloques espaciales de 4 × 4 recortes (≈ 20 km) asignados al azar (semilla 0). Una
   ubicación queda en la misma partición en las dos fechas. Los recortes de entrenamiento que tocan
   uno de dev o de prueba se retiran como zona de amortiguamiento.
 
@@ -49,11 +49,11 @@ etiquetado manual. Las etiquetas salen de mapas de expertos convertidos en rást
 
 ## 4. Parte 2: EMSR199 2017 (`peru-2017-test`, otro evento)
 
-- **Evento:** Niño Costero, marzo de 2017. Activación EMSR199 de Copernicus EMS, delineada sobre radar
+- Evento: Niño Costero, marzo de 2017. Activación EMSR199 de Copernicus EMS, delineada sobre radar
   del 23 al 30 de marzo. Imagen Sentinel-2 del 7 de abril de 2017, la fecha despejada más cercana.
-- **Etiquetas:** 1 = agua de EMS y MNDWI > 0; 0 = fuera del agua de EMS y MNDWI ≤ 0; −1 cuando EMS y
+- Etiquetas: 1 = agua de EMS y MNDWI > 0; 0 = fuera del agua de EMS y MNDWI ≤ 0; −1 cuando EMS y
   el índice no coinciden, fuera del área de interés, con nube gruesa o sin dato.
-- **Tamaño:** 204 recortes en tres áreas (Parachique, Salinas, Piura). 101 de ellos no tocan ninguna
+- Tamaño: 204 recortes en tres áreas (Parachique, Salinas, Piura). 101 de ellos no tocan ninguna
   ubicación de `peru-train` 2023 y son la cifra principal.
 
 ## 5. Reglas de uso
@@ -65,40 +65,51 @@ etiquetado manual. Las etiquetas salen de mapas de expertos convertidos en rást
 
 ## 6. Sesgos y limitaciones
 
-**Etiquetas**
-- **No están validadas en campo.** Nadie las revisó recorte por recorte.
-- **El borde tiene ±1 píxel de incertidumbre.** Los polígonos de UNOSAT se vectorizaron desde un
-  ráster de 20 m y se rasterizaron a 10 m. La franja de 1 px del borde concentra entre el 58.6 % y el
-  66.3 % del error de los modelos (`docs/failure_analysis_dev.md`).
-- **Recortes dudosos.** La regla de `docs/peru_doubtful_chips.md`, que no usa ningún modelo, marca
-  16 recortes de `peru-train` y 8 de `peru-dev` con desacuerdo claro entre etiqueta y MNDWI (8 y 4 sin
-  contar las manchas cerca de nubes). Casi siempre se trata de agua marcada como seca. La regla no
-  detecta el agua turbia, así que un recorte no marcado no está garantizado como limpio.
-- **El error de etiqueta limita la métrica.** En los recortes dudosos de `peru-dev`, todos los
-  modelos quedan entre 0.843 y 0.859 de IoU, frente a 0.934–0.951 en los recortes con etiqueta
-  correcta ([cuaderno](entregable_semana14.ipynb), tabla 1).
-- **2017 es optimista.** Las etiquetas excluyen los píxeles donde EMS y el MNDWI no coinciden, es
-  decir, justo los píxeles difíciles. Además, solo hay "seco" donde MNDWI ≤ 0, de modo que la
-  precisión es ≈ 1 para todos los modelos (`docs/phaseD_test.md`). Las cifras de 2017 miden sobre
-  todo el *recall* del agua clara.
-- **El 1 de abril reutiliza el agua existente del 22 de marzo**, porque UNOSAT no publicó esa capa
-  para la segunda fecha.
+### Etiquetas
 
-**Muestra**
-- **`peru-dev` y `peru-test` tienen más agua que `peru-train`:** 12.4 % de los píxeles etiquetados en
-  dev frente a 4.6 % en train. Se sortearon solo entre bloques con agua, así que su fondo es más
-  desierto brillante (`docs/domain_shift_dev.md`).
-- **Una región y dos eventos.** Solo hay costa norte (Lambayeque y Piura). Los resultados pueden no
-  transferirse a la Amazonía ni a la sierra.
-- **Un solo evento para elegir modelos.** `peru-dev` sale del ciclón Yaku 2023. Las conclusiones de
-  los sprints se limitan a ese evento.
-- **Las 2017 se superponen con la zona de 2023.** Por eso la cifra principal usa los 101 recortes
-  que no tocan `peru-train`.
+Las etiquetas no están validadas en campo y nadie las revisó recorte por recorte.
 
-**Imagen**
-- **Nubes.** La máscara de nube gruesa es una regla espectral fija; quedan nube fina y bruma. No se
-  usan s2cloudless ni el SCL de Sen2Cor porque marcan como nube el desierto brillante de Sechura.
-- **Desfase temporal en 2017.** Hay de una a dos semanas entre el radar de EMS y la imagen óptica.
+UNOSAT vectorizó sus polígonos desde un ráster de 20 m, y aquí se rasterizaron a 10 m. El borde del
+agua tiene, por eso, una incertidumbre de alrededor de un píxel. Es justo donde se concentran los
+errores: la franja de 1 px del borde reúne entre el 58.6 % y el 66.3 % del error de los modelos
+(`docs/failure_analysis_dev.md`).
+
+La regla de `docs/peru_doubtful_chips.md`, que no usa ningún modelo, marca como dudosos 16 recortes de
+`peru-train` y 8 de `peru-dev` (8 y 4 si no se cuentan las manchas próximas a nubes). En casi todos,
+la etiqueta marca como seco algo que parece agua. La regla no detecta el agua turbia, así que un
+recorte no marcado no queda garantizado como limpio.
+
+Ese error de etiqueta se nota en la métrica. En los recortes dudosos de `peru-dev`, todas las
+configuraciones quedan entre 0.843 y 0.859 de IoU, frente a 0.934–0.951 en los recortes con etiqueta
+correcta ([cuaderno](entregable_semana14.ipynb), sección 4).
+
+Las cifras de 2017 son optimistas. Las etiquetas dejan fuera los píxeles donde EMS y el MNDWI no
+coinciden, que son los más difíciles, y solo hay "seco" donde MNDWI ≤ 0. Con eso, la precisión es
+cercana a 1 para todos los modelos (`docs/phaseD_test.md`) y el IoU de 2017 mide sobre todo el
+*recall* del agua clara.
+
+La etiqueta del 1 de abril de 2023 reutiliza el agua existente del 22 de marzo, porque UNOSAT no
+publicó esa capa para la segunda fecha.
+
+### Muestra
+
+`peru-dev` y `peru-test` se sortearon solo entre bloques con agua. Por eso tienen más agua que
+`peru-train` (12.4 % de los píxeles etiquetados en dev, frente a 4.6 % en train) y un fondo de
+desierto más brillante (`docs/domain_shift_dev.md`).
+
+Todos los datos son de la costa norte, Lambayeque y Piura, y de dos eventos. Los modelos se eligieron
+con un solo evento, el ciclón Yaku de 2023. No se sabe cómo se comportan en la Amazonía o en la
+sierra.
+
+Las áreas de 2017 se superponen con la zona de 2023. Por eso la cifra principal de 2017 usa solo los
+101 recortes que no tocan ninguna ubicación de `peru-train`.
+
+### Imagen
+
+La máscara de nube gruesa es una regla espectral fija y deja pasar nube fina y bruma. No se usaron
+s2cloudless ni el SCL de Sen2Cor porque marcan como nube el desierto brillante de Sechura.
+
+En 2017 hay entre una y dos semanas entre el radar sobre el que EMS trazó el agua y la imagen óptica.
 
 ## 7. Procedencia y licencias
 

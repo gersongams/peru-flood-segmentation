@@ -20,10 +20,10 @@ modelo con sus sesgos y limitaciones. Esta carpeta reúne ese material.
 | [`data_card.md`](data_card.md) | Tarjeta de datos final (en español), con sesgos y limitaciones |
 | [`figs/`](figs/) | Las cuatro figuras del cuaderno y `tabla_final.csv` |
 
-**Resultados de partida (sprint 13, [`sprint13_ablacion_slicing.md`](../sprint13_ablacion_slicing.md)).**
-- M2 (rama a resolución completa) se adopta: +0.017 de IoU en TerraMind y en Prithvi.
-- M4 (índices MNDWI y NDWI como canales) no se adopta.
+Resultados de partida, del sprint 13 ([`sprint13_ablacion_slicing.md`](../sprint13_ablacion_slicing.md)):
+- M2 (rama a resolución completa) se adoptó: +0.017 de IoU en TerraMind y en Prithvi.
+- M4 (índices MNDWI y NDWI como canales) no se adoptó.
 - Mejor configuración en `peru-dev`: TerraMind v1-B + rama, 0.9459 ± 0.0014, frente a la U-Net de
   la misma instancia, 0.9389 ± 0.0007.
 
-**Mejoras de esta semana.** El estado de cada una está en la sección 5 del cuaderno.
+El estado de las tareas pendientes está en la sección 8 del cuaderno.

@@ -7,12 +7,12 @@ date: 2026-12-18
 lang: es
 ---
 
-# Tarjeta de modelo: segmentación de agua de inundación en Sentinel-2 (Perú)
+# Tarjeta de modelo: segmentación de agua en imágenes Sentinel-2 del Perú
 
 Esta tarjeta describe dos modelos:
-- **U-Net entrenada con datos del Perú:** el modelo que usa hoy el sistema (decisión del 18 de
+- U-Net entrenada con datos del Perú: el modelo que usa hoy el sistema (decisión del 18 de
   octubre de 2026, `docs/NEXT_STEPS.md`).
-- **TerraMind v1-B con rama a resolución completa:** la mejor configuración en `peru-dev` después
+- TerraMind v1-B con rama a resolución completa: la mejor configuración en `peru-dev` después
   del sprint 13. Es candidata a reemplazar a la U-Net, pero todavía no está desplegada.
 
 ## 1. Detalles del modelo
@@ -30,14 +30,14 @@ Esta tarjeta describe dos modelos:
 
 ## 2. Uso previsto
 
-- **Uso previsto:** mapear la extensión del agua superficial durante inundaciones en la costa norte
+- Uso previsto: mapear la extensión del agua superficial durante inundaciones en la costa norte
   del Perú (Piura y Lambayeque), con imágenes Sentinel-2 despejadas, como apoyo a analistas.
-- **Usuarios:** analistas de gestión de riesgo que revisan el resultado. No es un sistema de alerta
+- Usuarios: analistas de gestión de riesgo que revisan el resultado. No es un sistema de alerta
   automática.
-- **Fuera de alcance:**
+- Fuera de alcance:
   - zonas con nubes (los modelos no ven bajo las nubes; Sentinel-2 es óptico);
   - la Amazonía y la sierra (no hay datos de entrenamiento de esas regiones);
-  - distinguir agua de inundación de agua permanente: el modelo marca agua, no inundación;
+  - separar el agua de la inundación del agua permanente: el modelo detecta agua visible, no inundación;
   - uso operativo sin revisión humana.
 
 ## 3. Datos
@@ -52,52 +52,65 @@ IoU de agua, media ± desviación estándar de 3 semillas. Fuentes: [`entregable
 
 | Partición | U-Net | TerraMind v1-B | TerraMind v1-B + rama |
 |---|---|---|---|
-| `peru-dev`, global (sprint 13) | 0.9389 ± 0.0007 | 0.9287 ± 0.0006 | **0.9459 ± 0.0014** |
+| `peru-dev`, global (sprint 13) | 0.9389 ± 0.0007 | 0.9287 ± 0.0006 | 0.9459 ± 0.0014 |
 | `peru-dev`, franja de 1 px del borde | 0.7288 ± 0.0040 | 0.6732 ± 0.0037 | 0.7805 ± 0.0042 |
 | `peru-dev`, *recall* en cuerpos < 1 ha | 0.5628 ± 0.0247 | 0.4812 ± 0.0146 | 0.6779 ± 0.0051 |
 | `peru-dev`, bajo contraste (NDWI −0.1 a 0.1) | 0.5200 ± 0.0063 | 0.4831 ± 0.0047 | 0.5675 ± 0.0155 |
 | `peru-test` (2023, octubre) | 0.8280 ± 0.0023 | 0.8149 ± 0.0023 | No evaluado |
 | `peru-2017-test`, 101 recortes (octubre) | 0.878 | 0.892 | No evaluado |
 
-- Las filas de prueba corresponden a los modelos de octubre sin la rama, evaluados una sola vez.
-  TerraMind + rama no se evaluó en prueba. Hacerlo sería un segundo uso de esas particiones y
-  habría que declararlo.
-- **Umbral de ruido:** repetir la misma corrida cambia el IoU hasta en 0.0047
-  (`docs/m1_hallazgos.md`). Diferencias menores no se leen como mejora.
-- **De `peru-dev` a `peru-test` el IoU baja entre 0.10 y 0.13** (`docs/phaseD_test.md`). Las cifras
-  de `peru-dev` son optimistas, porque se usaron para elegir modelos.
+Las filas de prueba son de los modelos de octubre, sin la rama, evaluados una sola vez. TerraMind con
+la rama no se evaluó en prueba; hacerlo sería un segundo uso de esas particiones y habría que
+declararlo.
+
+Repetir una misma corrida cambió el IoU hasta en 0.0047 (`docs/m1_hallazgos.md`), por lo que
+diferencias menores no se interpretan como mejoras.
+
+Las cifras de `peru-dev` son optimistas, porque esa partición se usó para elegir los modelos. De
+`peru-dev` a `peru-test` el IoU bajó entre 0.10 y 0.13 (`docs/phaseD_test.md`).
 
 ## 5. Calibración e incertidumbre
 
-`docs/calibration_dev.md`, `peru-dev`, modelos de octubre sin la rama:
-- **Las probabilidades crudas son sobreconfiadas.** El ECE global de la U-Net es 0.66 % y cerca
-  del agua sube a 5.42 %. Con ensamble de semillas más escalado de temperatura, baja a 0.11 % y
-  3.14 %.
-- **La incertidumbre no señala los errores principales.** Para la U-Net y Prithvi, el AUROC de
-  detección de errores en el agua de bajo contraste y en los cuerpos menores de 1 ha va de 0.41 a
-  0.56: esos fallos se cometen con alta confianza. Un mapa de incertidumbre no guiaría al usuario
-  hacia esas zonas.
-- **La calibración de TerraMind + rama no se ha medido.**
+Las cifras de esta sección son de `docs/calibration_dev.md` y corresponden a los modelos de octubre,
+sin la rama.
+
+Las probabilidades sin calibrar resultaron sobreconfiadas. En la U-Net, el ECE fue de 0.66 % sobre
+todos los píxeles y de 5.42 % cerca del agua. Con el ensamble de las tres semillas y escalado de
+temperatura bajó a 0.11 % y 3.14 %.
+
+La incertidumbre tampoco señala los errores más frecuentes. En el agua de bajo contraste y en los
+cuerpos menores de 1 ha, el AUROC de detección de errores de la U-Net y de Prithvi quedó entre 0.41 y
+0.56: esos errores se cometen con confianza alta. Un mapa de incertidumbre no llevaría al usuario
+hacia esas zonas.
+
+La calibración de TerraMind con la rama todavía no se ha medido.
 
 ## 6. Sesgos, limitaciones y riesgos
 
-- **Bordes y cuerpos pequeños.** Son los errores más frecuentes. La rama de TerraMind los reduce
-  (+0.107 de IoU en la franja del borde y +0.197 de *recall* en cuerpos < 1 ha frente a TerraMind
-  solo), pero siguen siendo los segmentos más débiles.
-- **Agua turbia o somera.** El IoU en el agua de bajo contraste no pasa de 0.57 en ningún modelo.
-  Es además donde la etiqueta de UNOSAT es menos fiable.
-- **Etiquetas como techo.** En los recortes con etiqueta dudosa, todos los modelos quedan entre
-  0.843 y 0.859 de IoU, frente a 0.934–0.951 en los recortes con etiqueta correcta (cuaderno,
-  tabla 1). Parte del error medido es error de la etiqueta.
-- **Una región y dos eventos.** Todo el entrenamiento y la selección vienen del ciclón Yaku (2023).
-  En 2017 el orden de los modelos cambia (`docs/phaseD_test.md`). No se sabe cómo se comportan en
-  otras regiones.
-- **Atribución de la mejora de M2.** No se corrió el control "rama sola". El patrón por segmentos
-  apunta a la resolución de salida, pero la rama también agrega parámetros.
-- **Costo de inferencia.** TerraMind + rama es más pesado que la U-Net. No se ha medido su tiempo
-  por tesela, que es la condición para desplegarlo (`docs/system_evaluation_protocol.md`).
-- **Riesgo de uso.** Un falso negativo (agua no detectada) puede subestimar el área afectada. El
-  resultado debe revisarlo un analista y combinarse con otras fuentes.
+Los errores siguen concentrándose en los bordes del agua y en los cuerpos pequeños. La rama los
+reduce en TerraMind (+0.107 de IoU en la franja del borde y +0.197 de *recall* en cuerpos menores de
+1 ha), pero esos dos segmentos siguen siendo los más débiles.
+
+En el agua turbia o somera, ningún modelo pasa de 0.57 de IoU. Es también la zona donde las
+etiquetas de UNOSAT son menos fiables, así que una mejora allí puede reflejar solo un mayor acuerdo
+con una etiqueta dudosa.
+
+Las etiquetas limitan la medición. En los recortes con etiqueta dudosa, todas las configuraciones
+quedan entre 0.843 y 0.859 de IoU, frente a 0.934–0.951 en los recortes con etiqueta correcta
+([cuaderno](entregable_semana14.ipynb), sección 4).
+
+Todo el entrenamiento y la selección de modelos usan un solo evento, el ciclón Yaku de 2023, en la
+costa norte. En el evento de 2017 el orden de los modelos cambió (`docs/phaseD_test.md`). No se
+evaluó ningún modelo en otras regiones del país.
+
+La mejora de M2 se atribuye a la resolución por el patrón de los segmentos, pero la rama también
+agrega parámetros, y el control con la rama sola no se ha corrido.
+
+TerraMind con la rama es más pesado que la U-Net. Antes de desplegarlo hay que medir su tiempo por
+tesela con el protocolo de `docs/system_evaluation_protocol.md`.
+
+En el uso, un falso negativo lleva a subestimar el área con agua. El resultado debe revisarlo un
+analista y contrastarse con otras fuentes.
 
 ## 7. Reproducibilidad
 

@@ -21,49 +21,38 @@ cells = []
 # ---------------------------------------------------------------- portada
 cells += [
     md(
-        "# Entregable semana 14\n\n"
-        "## Resultados finales reproducibles\n\n"
-        "---\n\n"
-        "**Proyecto de tesis**\n\n"
-        "Segmentación de áreas inundadas en imágenes Sentinel-2 del Perú con modelos "
-        "fundacionales geoespaciales.\n\n"
-        "Maestría en Ciencias con mención en Inteligencia Artificial, UNI.\n\n"
-        "**Autores**\n\n"
-        "Gerson Andre Garrido Mansilla · Renzo Elvis Cerron Tome"
+        "# Entregable de la semana 14: resultados finales del sprint\n\n"
+        "Segmentación de áreas inundadas en imágenes Sentinel-2 del Perú con modelos fundacionales "
+        "geoespaciales. Maestría en Ciencias con mención en Inteligencia Artificial, UNI.\n\n"
+        "Gerson Andre Garrido Mansilla y Renzo Elvis Cerron Tome"
     ),
     md(
-        "## En una frase\n\n"
-        "> Darle a los modelos fundacionales una rama a resolución completa (M2) corrige sus "
-        "errores en los bordes del agua, y con ella **TerraMind supera a la U-Net**."
+        "## Resumen\n\n"
+        "En el sprint de las semanas 13 y 14 se probaron dos cambios, cada uno con tres semillas y "
+        "contra su propia referencia. El primero (M2) agrega a TerraMind v1-B y a Prithvi-EO-2.0 "
+        "una rama convolucional que trabaja a resolución completa. El segundo (M4) agrega a la "
+        "U-Net los índices MNDWI y NDWI como canales de entrada.\n\n"
+        "M2 subió el IoU de agua de los dos modelos fundacionales en 0.017 y se adoptó. Con M4 no "
+        "se detectó una diferencia, y no se adoptó.\n\n"
+        "La configuración con mejor resultado en `peru-dev` pasó a ser TerraMind v1-B con la rama "
+        "(0.9459 ± 0.0014). La U-Net entrenada en la misma instancia obtuvo 0.9389 ± 0.0007."
     ),
     md(
-        "## Tres resultados clave\n\n"
-        "**1. M2 se adopta.**\n\n"
-        "La rama a resolución completa sube el IoU de TerraMind y de Prithvi en **+0.017**.\n\n"
-        "&nbsp;\n\n"
-        "**2. M4 no se adopta.**\n\n"
-        "Agregar los índices MNDWI y NDWI como canales de la U-Net no cambia el resultado.\n\n"
-        "&nbsp;\n\n"
-        "**3. Nueva mejor configuración.**\n\n"
-        "TerraMind v1-B + rama: **0.9459 ± 0.0014** de IoU en `peru-dev`, frente a 0.9389 ± 0.0007 "
-        "de la U-Net entrenada en la misma instancia."
-    ),
-    md(
-        "## Cómo leer este cuaderno\n\n"
-        "- Todas las cifras son **IoU de agua** (o *recall*) en `peru-dev`, la partición de "
-        "validación: 174 recortes del ciclón Yaku (2023).\n\n"
-        "- Cada valor es la **media ± desviación estándar de 3 semillas**.\n\n"
-        "- Los intervalos son **IC 95 %** por *bootstrap* de recortes.\n\n"
-        "- El cuaderno **no entrena nada** y **no lee las particiones de prueba**. Solo lee los "
-        "reportes guardados en `docs/figs/sprint13/`.\n\n"
-        "- Diseño completo del experimento: "
+        "## Datos y alcance de este cuaderno\n\n"
+        "Las cifras corresponden al IoU de agua (o al *recall*, donde se indica) en `peru-dev`, la "
+        "partición de validación: 174 recortes del ciclón Yaku, de 2023. Cada valor es la media y "
+        "la desviación estándar de tres semillas. Los intervalos de confianza del 95 % se "
+        "obtuvieron por *bootstrap* de recortes.\n\n"
+        "Aquí no se entrena ningún modelo ni se leen las particiones de prueba. El cuaderno solo "
+        "lee los reportes por segmento guardados en `docs/figs/sprint13/`, de modo que puede "
+        "ejecutarse en cualquier copia del repositorio. El diseño del experimento está en "
         "[`sprint13_ablacion_slicing.md`](../sprint13_ablacion_slicing.md)."
     ),
 ]
 
 # ---------------------------------------------------------------- setup
 cells += [
-    md("## 0. Preparación"),
+    md("## 0. Carga de los reportes"),
     code(
         "from pathlib import Path\n\n"
         "import matplotlib as mpl\n"
@@ -126,9 +115,8 @@ cells += [
 cells += [
     md(
         "## 1. Resultado global\n\n"
-        "Primero, la vista general: el IoU de agua de las seis configuraciones del sprint.\n\n"
-        "Las seis se entrenaron **en la misma instancia**, con el mismo código y los mismos datos. "
-        "Solo cambia un componente entre cada referencia y su variante."
+        "Las seis configuraciones del sprint se entrenaron en la misma instancia, con el mismo "
+        "código y los mismos datos. Entre cada referencia y su variante cambia un solo componente."
     ),
     code(
         "fig, ax = plt.subplots(figsize=(9, 4.2))\n"
@@ -147,33 +135,33 @@ cells += [
         "ax.set_yticks(y, names)\n"
         "ax.set_xlim(0.915, 0.952)\n"
         "ax.set_xlabel('IoU de agua en peru-dev (media ± desv. est., 3 semillas)')\n"
-        "ax.set_title('La rama M2 lleva a TerraMind por encima de la U-Net')\n"
+        "ax.set_title('Figura 1. IoU de agua en peru-dev por configuración')\n"
         "fig.savefig(FIGS / 'fig1_global.png')\n"
         "plt.show()"
     ),
     md(
-        "**Qué se ve.**\n\n"
-        "- Sin la rama, los dos modelos fundacionales quedan **por debajo** de la U-Net.\n\n"
-        "- Con la rama, **TerraMind la supera** (+0.0070, IC 95 % [+0.0043; +0.0104]) y "
-        "**Prithvi la iguala**.\n\n"
-        "- Los índices (M4) **no cambian** la U-Net.\n\n"
-        "*Nota:* el eje está recortado para que se vean las diferencias."
+        "Sin la rama, TerraMind y Prithvi quedan por debajo de la U-Net. Con la rama, TerraMind "
+        "la supera por 0.0070 (IC 95 %: 0.0043 a 0.0104). En Prithvi con la rama, la diferencia "
+        "con la U-Net no se distingue de cero.\n\n"
+        "La U-Net con índices obtuvo prácticamente lo mismo que la U-Net sola.\n\n"
+        "El eje horizontal está recortado para que las diferencias sean visibles."
     ),
 ]
 
 # ---------------------------------------------------------------- 2. dónde
 cells += [
     md(
-        "## 2. ¿Dónde está la mejora?\n\n"
-        "El IoU global esconde dónde cambia cada modelo. Por eso se separa el resultado por "
-        "**segmentos** definidos antes de correr (`src/floodseg/slices.py`).\n\n"
+        "## 2. Resultados por segmento\n\n"
+        "El IoU global no muestra en qué zonas cambia cada modelo. Por eso el resultado se separó "
+        "en segmentos, definidos antes de correr los experimentos (`src/floodseg/slices.py`).\n\n"
         "| Segmento | Qué mide |\n"
         "|---|---|\n"
         "| Franja del borde (1 px) | IoU en la franja de un píxel alrededor del borde del agua |\n"
         "| Cuerpos < 1 ha | *Recall* del agua en cuerpos menores de una hectárea |\n"
         "| Bajo contraste | IoU donde el NDWI está entre −0.1 y 0.1 (agua turbia o somera) |\n"
         "| Lejos del borde | IoU solo en píxeles a 1.5 px o más del borde (control) |\n\n"
-        "En la figura, cada flecha va **de la referencia a su variante**."
+        "En la figura 2, cada flecha parte del valor de la referencia (círculo vacío) y llega al "
+        "de la variante (círculo lleno)."
     ),
     code(
         "segs = ['Franja del borde (1 px)', 'Cuerpos < 1 ha (recall)', 'Bajo contraste', 'Lejos del borde']\n"
@@ -198,24 +186,25 @@ cells += [
         "        ax.set_xlim(lo - pad, hi + pad)\n"
         "    ax.set_ylim(-0.6, len(pairs) - 0.4)\n"
         "axes[0].set_yticks(y, [p[0] for p in pairs])\n"
-        "fig.suptitle('La rama mejora bordes y cuerpos pequeños; lejos del borde casi no cambia',\n"
+        "fig.suptitle('Figura 2. Cambio de cada variante respecto de su referencia, por segmento',\n"
         "             fontsize=13, fontweight='bold', y=1.04)\n"
         "fig.supxlabel('IoU (o recall)  ·  ○ referencia   ● variante', fontsize=10, y=-0.04)\n"
         "fig.savefig(FIGS / 'fig2_segmentos.png')\n"
         "plt.show()"
     ),
     md(
-        "**Qué se ve.**\n\n"
-        "- **Franja del borde:** +0.107 de IoU en TerraMind y +0.112 en Prithvi.\n\n"
-        "- **Cuerpos < 1 ha:** el *recall* sube +0.197 y +0.194.\n\n"
-        "- **Lejos del borde:** casi no hay cambio (+0.0006 en TerraMind y −0.0019 en Prithvi). Es "
-        "el control: si la rama solo agregara capacidad, también mejoraría aquí.\n\n"
-        "- *Nota:* el panel «Lejos del borde» usa una escala más amplia (0.90 a 1.0) para no "
-        "exagerar cambios de 0.002.\n\n"
-        "- **M4** apenas se mueve en todos los segmentos, incluido el de bajo contraste, que era su "
-        "objetivo."
+        "La rama tiene su efecto en la franja del borde y en los cuerpos de agua pequeños. En la "
+        "franja, el IoU sube 0.107 en TerraMind y 0.112 en Prithvi. En los cuerpos menores de "
+        "1 ha, el *recall* sube 0.197 y 0.194.\n\n"
+        "Lejos del borde el cambio es mínimo: +0.0006 en TerraMind y −0.0019 en Prithvi. Este "
+        "segmento funciona como control. Si la rama solo aportara más parámetros, se esperaría "
+        "una mejora también aquí.\n\n"
+        "M4 casi no se mueve en ningún segmento, ni siquiera en el de bajo contraste, que era el "
+        "que buscaba mejorar.\n\n"
+        "El panel de la derecha usa una escala más amplia (0.90 a 1.0) para no exagerar cambios "
+        "de 0.002."
     ),
-    md("### Tabla de efectos con su intervalo de confianza"),
+    md("La tabla siguiente da las mismas diferencias, con su intervalo de confianza del 95 %."),
     code(
         "COMPARISONS = [\n"
         "    ('M4: U-Net + índices − U-Net', 'm4'),\n"
@@ -237,12 +226,11 @@ cells += [
 # ---------------------------------------------------------------- 3. vs U-Net
 cells += [
     md(
-        "## 3. ¿Por qué la U-Net iba adelante?\n\n"
-        "Antes del sprint, la U-Net era el mejor modelo. Esta figura compara cada modelo "
-        "fundacional **contra la U-Net**, segmento por segmento.\n\n"
-        "- Barras a la **izquierda** del cero: el modelo pierde frente a la U-Net.\n\n"
-        "- Barras a la **derecha**: el modelo gana.\n\n"
-        "Esta comparación es descriptiva: son modelos distintos."
+        "## 3. Comparación con la U-Net\n\n"
+        "Antes de este sprint, la U-Net tenía el mejor IoU en `peru-dev`. La figura 3 resta a "
+        "cada modelo fundacional el valor de la U-Net, segmento por segmento. Una barra a la "
+        "izquierda del cero indica que el modelo queda por debajo de la U-Net.\n\n"
+        "Se trata de una comparación descriptiva, porque son arquitecturas distintas."
     ),
     code(
         "segs3 = ['Global'] + segs\n"
@@ -261,30 +249,29 @@ cells += [
         "ax.set_yticks(y, segs3)\n"
         "ax.invert_yaxis()\n"
         "ax.set_xlabel('Diferencia con la U-Net de la misma instancia (IC 95 %)')\n"
-        "ax.set_title('La desventaja frente a la U-Net estaba en los bordes, no en el codificador')\n"
+        "ax.set_title('Figura 3. Diferencia con la U-Net de la misma instancia, por segmento')\n"
         "ax.legend(loc='lower right')\n"
         "fig.savefig(FIGS / 'fig3_vs_unet.png')\n"
         "plt.show()"
     ),
     md(
-        "**Qué se ve.**\n\n"
-        "- **Sin la rama**, TerraMind pierde frente a la U-Net en la franja del borde (−0.056) y en "
-        "los cuerpos pequeños (−0.082).\n\n"
-        "- **Lejos del borde**, TerraMind y la U-Net son iguales.\n\n"
-        "- **Con la rama**, la brecha se invierte.\n\n"
-        "**Conclusión:** la ventaja de la U-Net venía de su **resolución de salida**, no de su "
-        "codificador."
+        "Sin la rama, TerraMind queda por debajo de la U-Net en la franja del borde (−0.056) y en "
+        "los cuerpos pequeños (−0.082). Lejos del borde no se detectó una diferencia entre los "
+        "dos. Con la rama, la diferencia cambia de signo en esos dos segmentos.\n\n"
+        "Estos resultados indican que la ventaja de la U-Net en este proyecto venía de la "
+        "resolución de su salida y no del codificador. Falta un control para confirmarlo: "
+        "entrenar la rama sola, sin el modelo fundacional."
     ),
 ]
 
 # ---------------------------------------------------------------- 4. etiquetas
 cells += [
     md(
-        "## 4. El techo que ponen las etiquetas\n\n"
-        "Una parte de los recortes de `peru-dev` tiene etiquetas dudosas: la regla de "
-        "[`peru_doubtful_chips.md`](../peru_doubtful_chips.md) marca un desacuerdo claro entre "
-        "la etiqueta y el índice de agua MNDWI. La regla **no usa ningún modelo**.\n\n"
-        "¿Cuánto cambia el IoU entre recortes con etiqueta correcta y recortes dudosos?"
+        "## 4. Efecto de la calidad de las etiquetas\n\n"
+        "Algunos recortes de `peru-dev` tienen etiquetas dudosas. La regla de "
+        "[`peru_doubtful_chips.md`](../peru_doubtful_chips.md) los marca cuando la etiqueta y el "
+        "índice MNDWI discrepan con claridad; la regla no usa ningún modelo. La figura 4 compara "
+        "el IoU de cada configuración en esos recortes y en los recortes con etiqueta correcta."
     ),
     code(
         "fig, ax = plt.subplots(figsize=(9, 4.2))\n"
@@ -298,19 +285,18 @@ cells += [
         "ax.set_yticks(y, [c[0] for c in CONFIGS])\n"
         "ax.set_xlim(0.82, 0.97)\n"
         "ax.set_xlabel('IoU de agua en peru-dev  ·  ○ recortes dudosos   ● recortes con etiqueta correcta')\n"
-        "ax.set_title('Todos los modelos caen casi lo mismo en los recortes con etiqueta dudosa')\n"
+        "ax.set_title('Figura 4. IoU de agua según la calidad de la etiqueta del recorte')\n"
         "fig.savefig(FIGS / 'fig4_etiquetas.png')\n"
         "plt.show()"
     ),
     md(
-        "**Qué se ve.**\n\n"
-        "- En los recortes dudosos, **todos** los modelos quedan entre **0.843 y 0.859**.\n\n"
-        "- En los recortes con etiqueta correcta, entre **0.934 y 0.951**.\n\n"
-        "- La caída es parecida para todos (entre 0.08 y 0.10). Apunta a un efecto de los datos, "
-        "no del modelo.\n\n"
-        "**Lectura:** parte del error medido es error de la etiqueta. El IoU de `peru-dev` "
-        "subestima un poco a todos los modelos por igual.\n\n"
-        "*Este segmento es descriptivo: no se registró antes como criterio de decisión.*"
+        "En los recortes con etiqueta correcta, el IoU va de 0.934 a 0.951. En los dudosos baja a "
+        "valores entre 0.843 y 0.859, con una caída parecida en todas las configuraciones (de "
+        "0.08 a 0.10).\n\n"
+        "Que la caída no dependa del modelo sugiere que una parte del error medido proviene de la "
+        "etiqueta. En ese caso, el IoU de `peru-dev` subestima a todos los modelos en una medida "
+        "similar.\n\n"
+        "Este segmento es descriptivo. No se registró de antemano como criterio de decisión."
     ),
 ]
 
@@ -318,8 +304,8 @@ cells += [
 cells += [
     md(
         "## 5. Tabla final completa\n\n"
-        "Todas las configuraciones y todos los segmentos, para consulta. Media ± desviación "
-        "estándar de 3 semillas."
+        "La tabla reúne todas las configuraciones y todos los segmentos. Cada celda es la media ± "
+        "la desviación estándar de tres semillas. La misma tabla queda en `figs/tabla_final.csv`."
     ),
     code(
         "rows = []\n"
@@ -339,45 +325,39 @@ cells += [
 cells += [
     md(
         "## 6. Conclusiones\n\n"
-        "**1. M2 funciona y explica la diferencia principal entre modelos.**\n\n"
-        "La rama a resolución completa corrige los bordes y los cuerpos pequeños. Lejos del "
-        "borde casi no cambia.\n\n"
-        "&nbsp;\n\n"
-        "**2. TerraMind v1-B + rama es la mejor configuración en `peru-dev`.**\n\n"
-        "0.9459 ± 0.0014, por encima de la U-Net de la misma instancia.\n\n"
-        "&nbsp;\n\n"
-        "**3. M4 no aporta.**\n\n"
-        "Los índices de agua como canales no ayudan a la U-Net. Es un resultado negativo, "
-        "coherente con la semana 5.\n\n"
-        "&nbsp;\n\n"
-        "**4. Las etiquetas ponen un techo.**\n\n"
-        "En los recortes dudosos todos los modelos caen a ≈ 0.85.\n\n"
-        "&nbsp;\n\n"
-        "**5. Umbral de ruido.**\n\n"
-        "Repetir la misma corrida cambia el IoU hasta en 0.0047 "
-        "([`m1_hallazgos.md`](../m1_hallazgos.md)). Diferencias menores no se leen como mejora."
+        "La rama a resolución completa (M2) corrige buena parte de los errores de TerraMind y de "
+        "Prithvi en los bordes del agua y en los cuerpos pequeños. Lejos del borde, el cambio es "
+        "mínimo. Con ella, TerraMind v1-B obtuvo el mejor IoU de agua en `peru-dev`, "
+        "0.9459 ± 0.0014.\n\n"
+        "Los índices de agua como canales de entrada (M4) no mejoraron la U-Net. El resultado "
+        "coincide con lo observado en la semana 5 con *gradient boosting*.\n\n"
+        "En los recortes con etiqueta dudosa, todas las configuraciones bajan a alrededor de "
+        "0.85. La calidad de las etiquetas limita lo que puede medirse con `peru-dev`.\n\n"
+        "Por último, repetir una misma corrida cambió el IoU hasta en 0.0047 "
+        "([`m1_hallazgos.md`](../m1_hallazgos.md)). Diferencias menores que esa cifra no se "
+        "interpretan como mejoras."
     ),
 ]
 
-# ---------------------------------------------------------------- 7. tarjetas y mejoras
+# ---------------------------------------------------------------- 7. tarjetas y pendientes
 cells += [
     md(
         "## 7. Tarjetas de modelo y de datos\n\n"
-        "El curso pide para la semana 14 las tarjetas finales, con sesgos y limitaciones.\n\n"
-        "- [**Tarjeta de modelo**](model_card.md): la U-Net desplegada y TerraMind + rama.\n\n"
-        "- [**Tarjeta de datos**](data_card.md): el conjunto del Perú (UNOSAT 2023 y EMS 2017)."
+        "Para esta semana el curso pide también las tarjetas finales del modelo y de los datos, "
+        "con sus sesgos y limitaciones. Están en esta misma carpeta: la "
+        "[tarjeta de modelo](model_card.md), que cubre la U-Net desplegada y TerraMind con la "
+        "rama, y la [tarjeta de datos](data_card.md) del conjunto del Perú."
     ),
     md(
-        "## 8. Mejoras en curso\n\n"
-        "Esta sección se actualiza en la rama `entregable-semana-14`.\n\n"
-        "| Mejora | Costo | Estado |\n"
+        "## 8. Trabajo pendiente\n\n"
+        "| Tarea | Requiere | Estado |\n"
         "|---|---|---|\n"
-        "| Tablas y figuras finales reproducibles (este cuaderno) | Ninguno | ✅ Hecho |\n"
-        "| Tarjeta de modelo final | Ninguno | ✅ Hecho |\n"
-        "| Tarjeta de datos final | Ninguno | ✅ Hecho |\n"
-        "| Control \"rama sola\" (la CNN sin el modelo fundacional) | RunPod, ≈ 3 corridas | ⏳ Decisión de los autores |\n"
-        "| Tiempo por tesela de TerraMind + rama | Bajar el punto de control | ⏳ Decisión de los autores |\n"
-        "| Evaluar TerraMind + rama en prueba (segundo uso, declararlo) | Una sola vez | ⏳ Decisión de los autores |"
+        "| Tablas y figuras finales (este cuaderno) | Nada | Terminado |\n"
+        "| Tarjeta de modelo | Nada | Terminado |\n"
+        "| Tarjeta de datos | Nada | Terminado |\n"
+        "| Control de la rama sola, sin el modelo fundacional | Unas 3 corridas en RunPod | Por decidir |\n"
+        "| Tiempo de inferencia por tesela de TerraMind con la rama | Descargar el punto de control | Por decidir |\n"
+        "| Evaluación de TerraMind con la rama en las particiones de prueba | Declararla como segundo uso | Por decidir |"
     ),
 ]
 
