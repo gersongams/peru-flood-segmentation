@@ -398,3 +398,226 @@ outputs/s1f11_trfda_unet/unet/lightning_logs/seed2/checkpoints/best-epoch=57.ckp
 outputs/s1f11_trhm_prithvi_eo_v2_300/prithvi_eo_v2_300/lightning_logs/seed0/checkpoints/best-epoch=53.ckpt
 outputs/s1f11_trhm_prithvi_eo_v2_300/prithvi_eo_v2_300/lightning_logs/seed1/checkpoints/best-epoch=79.ckpt
 outputs/s1f11_trhm_prithvi_eo_v2_300/prithvi_eo_v2_300/lightning_logs/seed2/checkpoints/best-epoch=95.ckpt
+
+# 2026-12-22: checkpoints (one per line)
+outputs/runs_cloud_s1f11_ft/prithvi_eo_v2_300/lightning_logs/seed0/checkpoints/best-epoch=38.ckpt
+outputs/runs_cloud_s1f11_ft/prithvi_eo_v2_300/lightning_logs/seed1/checkpoints/best-epoch=58.ckpt
+outputs/runs_cloud_s1f11_ft/prithvi_eo_v2_300/lightning_logs/seed2/checkpoints/best-epoch=37.ckpt
+outputs/runs_cloud_s1f11_ft/terramind_v1_base/lightning_logs/seed0/checkpoints/best-epoch=23.ckpt
+outputs/runs_cloud_s1f11_ft/terramind_v1_base/lightning_logs/seed1/checkpoints/best-epoch=22.ckpt
+outputs/runs_cloud_s1f11_ft/terramind_v1_base/lightning_logs/seed2/checkpoints/best-epoch=15.ckpt
+outputs/runs_cloud/prithvi_eo_v2_300/lightning_logs/seed0/checkpoints/best-epoch=48.ckpt
+outputs/runs_cloud/prithvi_eo_v2_300/lightning_logs/seed1/checkpoints/best-epoch=51.ckpt
+outputs/runs_cloud/prithvi_eo_v2_300/lightning_logs/seed2/checkpoints/best-epoch=44.ckpt
+outputs/runs_cloud/terramind_v1_base/lightning_logs/seed0/checkpoints/best-epoch=92.ckpt
+outputs/runs_cloud/terramind_v1_base/lightning_logs/seed1/checkpoints/best-epoch=93.ckpt
+outputs/runs_cloud/terramind_v1_base/lightning_logs/seed2/checkpoints/best-epoch=88.ckpt
+outputs/s1f11_src_prithvi/prithvi_eo_v2_300/lightning_logs/seed0/checkpoints/best-epoch=74.ckpt
+outputs/s1f11_src_prithvi/prithvi_eo_v2_300/lightning_logs/seed1/checkpoints/best-epoch=42.ckpt
+outputs/s1f11_src_prithvi/prithvi_eo_v2_300/lightning_logs/seed2/checkpoints/best-epoch=111.ckpt
+outputs/s1f11_src_terramind_lr5e-5/terramind_v1_base/lightning_logs/seed0/checkpoints/best-epoch=52.ckpt
+outputs/s1f11_src_terramind_lr5e-5/terramind_v1_base/lightning_logs/seed1/checkpoints/best-epoch=88.ckpt
+outputs/s1f11_src_terramind_lr5e-5/terramind_v1_base/lightning_logs/seed2/checkpoints/best-epoch=63.ckpt
+outputs/s1f11_trfda_terramind_v1_base/terramind_v1_base/lightning_logs/seed0/checkpoints/best-epoch=87.ckpt
+outputs/s1f11_trfda_terramind_v1_base/terramind_v1_base/lightning_logs/seed1/checkpoints/best-epoch=152.ckpt
+outputs/s1f11_trfda_terramind_v1_base/terramind_v1_base/lightning_logs/seed2/checkpoints/best-epoch=71.ckpt
+outputs/s1f11_trhm_terramind_v1_base/terramind_v1_base/lightning_logs/seed0/checkpoints/best-epoch=57.ckpt
+outputs/s1f11_trhm_terramind_v1_base/terramind_v1_base/lightning_logs/seed1/checkpoints/best-epoch=88.ckpt
+outputs/s1f11_trhm_terramind_v1_base/terramind_v1_base/lightning_logs/seed2/checkpoints/best-epoch=62.ckpt
+
+# 2026-12-22: logits (.npy), one directory per line: path, files, bytes
+outputs/logits_2017/adabn/unet/seed0/	204	213935616
+outputs/logits_2017/adabn/unet/seed1/	204	213935616
+outputs/logits_2017/adabn/unet/seed2/	204	213935616
+outputs/logits_2017/hm/terramind_v1_base/seed0/	204	213935616
+outputs/logits_2017/hm/terramind_v1_base/seed1/	204	213935616
+outputs/logits_2017/hm/terramind_v1_base/seed2/	204	213935616
+outputs/logits_2017/peru/prithvi_eo_v2_300/seed0/	204	213935616
+outputs/logits_2017/peru/prithvi_eo_v2_300/seed1/	204	213935616
+outputs/logits_2017/peru/prithvi_eo_v2_300/seed2/	204	213935616
+outputs/logits_2017/peru/terramind_v1_base/seed0/	204	213935616
+outputs/logits_2017/peru/terramind_v1_base/seed1/	204	213935616
+outputs/logits_2017/peru/terramind_v1_base/seed2/	204	213935616
+outputs/logits_2017/s1f11_ft/prithvi_eo_v2_300/seed0/	204	213935616
+outputs/logits_2017/s1f11_ft/prithvi_eo_v2_300/seed1/	204	213935616
+outputs/logits_2017/s1f11_ft/prithvi_eo_v2_300/seed2/	204	213935616
+outputs/logits_2017/s1f11_ft/terramind_v1_base/seed0/	204	213935616
+outputs/logits_2017/s1f11_ft/terramind_v1_base/seed1/	204	213935616
+outputs/logits_2017/s1f11_ft/terramind_v1_base/seed2/	204	213935616
+outputs/logits_2017/s1f11_ft/unet/seed0/	204	213935616
+outputs/logits_2017/s1f11_ft/unet/seed1/	204	213935616
+outputs/logits_2017/s1f11_ft/unet/seed2/	204	213935616
+outputs/logits_2017/s1f11_src/prithvi_eo_v2_300/seed0/	204	213935616
+outputs/logits_2017/s1f11_src/prithvi_eo_v2_300/seed1/	204	213935616
+outputs/logits_2017/s1f11_src/prithvi_eo_v2_300/seed2/	204	213935616
+outputs/logits_2017/s1f11_src/terramind_v1_base/seed0/	204	213935616
+outputs/logits_2017/s1f11_src/terramind_v1_base/seed1/	204	213935616
+outputs/logits_2017/s1f11_src/terramind_v1_base/seed2/	204	213935616
+outputs/logits_2017/s1f11_src/unet/seed0/	204	213935616
+outputs/logits_2017/s1f11_src/unet/seed1/	204	213935616
+outputs/logits_2017/s1f11_src/unet/seed2/	204	213935616
+outputs/logits_2017/trfda/terramind_v1_base/seed0/	204	213935616
+outputs/logits_2017/trfda/terramind_v1_base/seed1/	204	213935616
+outputs/logits_2017/trfda/terramind_v1_base/seed2/	204	213935616
+outputs/logits_2017/trhm/terramind_v1_base/seed0/	204	213935616
+outputs/logits_2017/trhm/terramind_v1_base/seed1/	204	213935616
+outputs/logits_2017/trhm/terramind_v1_base/seed2/	204	213935616
+outputs/logits_2017/trhm/unet/seed0/	204	213935616
+outputs/logits_2017/trhm/unet/seed1/	204	213935616
+outputs/logits_2017/trhm/unet/seed2/	204	213935616
+outputs/logits_dev/adabn/prithvi_eo_v2_300/seed0/	174	182474496
+outputs/logits_dev/adabn/prithvi_eo_v2_300/seed1/	174	182474496
+outputs/logits_dev/adabn/prithvi_eo_v2_300/seed2/	174	182474496
+outputs/logits_dev/adabn/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/adabn/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/adabn/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/adabn/unet/seed0/	174	182474496
+outputs/logits_dev/adabn/unet/seed1/	174	182474496
+outputs/logits_dev/adabn/unet/seed2/	174	182474496
+outputs/logits_dev/fda/prithvi_eo_v2_300/seed0/	174	182474496
+outputs/logits_dev/fda/prithvi_eo_v2_300/seed1/	174	182474496
+outputs/logits_dev/fda/prithvi_eo_v2_300/seed2/	174	182474496
+outputs/logits_dev/fda/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/fda/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/fda/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/fda/unet/seed0/	174	182474496
+outputs/logits_dev/fda/unet/seed1/	174	182474496
+outputs/logits_dev/fda/unet/seed2/	174	182474496
+outputs/logits_dev/hm/prithvi_eo_v2_300/seed0/	174	182474496
+outputs/logits_dev/hm/prithvi_eo_v2_300/seed1/	174	182474496
+outputs/logits_dev/hm/prithvi_eo_v2_300/seed2/	174	182474496
+outputs/logits_dev/hm/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/hm/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/hm/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/hm/unet/seed0/	174	182474496
+outputs/logits_dev/hm/unet/seed1/	174	182474496
+outputs/logits_dev/hm/unet/seed2/	174	182474496
+outputs/logits_dev/mic_noadabn/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/mic_noadabn/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/mic_noadabn/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/mic_noadabn/unet/seed0/	174	182474496
+outputs/logits_dev/mic_noadabn/unet/seed1/	174	182474496
+outputs/logits_dev/mic_noadabn/unet/seed2/	174	182474496
+outputs/logits_dev/mic/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/mic/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/mic/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/mic/unet/seed0/	174	182474496
+outputs/logits_dev/mic/unet/seed1/	174	182474496
+outputs/logits_dev/mic/unet/seed2/	174	182474496
+outputs/logits_dev/peru/prithvi_eo_v2_300/seed0/	174	182474496
+outputs/logits_dev/peru/prithvi_eo_v2_300/seed1/	174	182474496
+outputs/logits_dev/peru/prithvi_eo_v2_300/seed2/	174	182474496
+outputs/logits_dev/peru/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/peru/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/peru/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/peru/unet/seed0/	174	182474496
+outputs/logits_dev/peru/unet/seed1/	174	182474496
+outputs/logits_dev/peru/unet/seed2/	174	182474496
+outputs/logits_dev/s1f11_ft/prithvi_eo_v2_300/seed0/	174	182474496
+outputs/logits_dev/s1f11_ft/prithvi_eo_v2_300/seed1/	174	182474496
+outputs/logits_dev/s1f11_ft/prithvi_eo_v2_300/seed2/	174	182474496
+outputs/logits_dev/s1f11_ft/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/s1f11_ft/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/s1f11_ft/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/s1f11_ft/unet/seed0/	174	182474496
+outputs/logits_dev/s1f11_ft/unet/seed1/	174	182474496
+outputs/logits_dev/s1f11_ft/unet/seed2/	174	182474496
+outputs/logits_dev/s1f11_src_lr2e-5/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/s1f11_src_lr2e-5/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/s1f11_src_lr2e-5/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/s1f11_src/prithvi_eo_v2_300/seed0/	174	182474496
+outputs/logits_dev/s1f11_src/prithvi_eo_v2_300/seed1/	174	182474496
+outputs/logits_dev/s1f11_src/prithvi_eo_v2_300/seed2/	174	182474496
+outputs/logits_dev/s1f11_src/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/s1f11_src/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/s1f11_src/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/s1f11_src/unet/seed0/	174	182474496
+outputs/logits_dev/s1f11_src/unet/seed1/	174	182474496
+outputs/logits_dev/s1f11_src/unet/seed2/	174	182474496
+outputs/logits_dev/s1f11/prithvi_eo_v2_300/seed0/	174	182474496
+outputs/logits_dev/s1f11/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/s1f11/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.99_q0.2_noadabn/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.99_q0.2_noadabn/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.99_q0.2/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.99_q0.2/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.99_q0.8_noadabn/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.99_q0.8_noadabn/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.99_q0.8/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.99_q0.8/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.2_noadabn/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.2_noadabn/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.2/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.2/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.5_noadabn/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.5_noadabn/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.5/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.5/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.8_noadabn/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.8_noadabn/unet/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.8/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_a0.999_q0.8/unet/seed0/	174	182474496
+outputs/logits_dev/st_demo/unet/seed0/	174	182474496
+outputs/logits_dev/st_noadabn/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st_noadabn/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/st_noadabn/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/st_noadabn/unet/seed0/	174	182474496
+outputs/logits_dev/st_noadabn/unet/seed1/	174	182474496
+outputs/logits_dev/st_noadabn/unet/seed2/	174	182474496
+outputs/logits_dev/st/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/st/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/st/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/st/unet/seed0/	174	182474496
+outputs/logits_dev/st/unet/seed1/	174	182474496
+outputs/logits_dev/st/unet/seed2/	174	182474496
+outputs/logits_dev/trfda/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/trfda/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/trfda/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/trfda/unet/seed0/	174	182474496
+outputs/logits_dev/trfda/unet/seed1/	174	182474496
+outputs/logits_dev/trfda/unet/seed2/	174	182474496
+outputs/logits_dev/trhm/prithvi_eo_v2_300/seed0/	174	182474496
+outputs/logits_dev/trhm/prithvi_eo_v2_300/seed1/	174	182474496
+outputs/logits_dev/trhm/prithvi_eo_v2_300/seed2/	174	182474496
+outputs/logits_dev/trhm/terramind_v1_base/seed0/	174	182474496
+outputs/logits_dev/trhm/terramind_v1_base/seed1/	174	182474496
+outputs/logits_dev/trhm/terramind_v1_base/seed2/	174	182474496
+outputs/logits_dev/trhm/unet/seed0/	174	182474496
+outputs/logits_dev/trhm/unet/seed1/	174	182474496
+outputs/logits_dev/trhm/unet/seed2/	174	182474496
+outputs/logits_s1f11_test/s1f11_src/prithvi_eo_v2_300/seed0/	90	94383360
+outputs/logits_s1f11_test/s1f11_src/prithvi_eo_v2_300/seed1/	90	94383360
+outputs/logits_s1f11_test/s1f11_src/prithvi_eo_v2_300/seed2/	90	94383360
+outputs/logits_s1f11_test/s1f11_src/terramind_v1_base/seed0/	90	94383360
+outputs/logits_s1f11_test/s1f11_src/terramind_v1_base/seed1/	90	94383360
+outputs/logits_s1f11_test/s1f11_src/terramind_v1_base/seed2/	90	94383360
+outputs/logits_s1f11_test/s1f11_src/unet/seed0/	90	94383360
+outputs/logits_s1f11_test/s1f11_src/unet/seed1/	90	94383360
+outputs/logits_s1f11_test/s1f11_src/unet/seed2/	90	94383360
+outputs/logits_valid/s1f11_src/prithvi_eo_v2_300/seed0/	89	93334656
+outputs/logits_valid/s1f11_src/prithvi_eo_v2_300/seed1/	89	93334656
+outputs/logits_valid/s1f11_src/prithvi_eo_v2_300/seed2/	89	93334656
+outputs/logits_valid/s1f11_src/terramind_v1_base/seed0/	89	93334656
+outputs/logits_valid/s1f11_src/terramind_v1_base/seed1/	89	93334656
+outputs/logits_valid/s1f11_src/terramind_v1_base/seed2/	89	93334656
+outputs/logits_valid/s1f11_src/unet/seed0/	89	93334656
+outputs/logits_valid/s1f11_src/unet/seed1/	89	93334656
+outputs/logits_valid/s1f11_src/unet/seed2/	89	93334656
+outputs/logits_valid/s1f11/prithvi_eo_v2_300/seed0/	89	93334656
+outputs/logits_valid/s1f11/terramind_v1_base/seed0/	89	93334656
+outputs/logits_valid/s1f11/unet/seed0/	89	93334656
+outputs/logits_valid/trfda/terramind_v1_base/seed0/	89	93334656
+outputs/logits_valid/trfda/terramind_v1_base/seed1/	89	93334656
+outputs/logits_valid/trfda/terramind_v1_base/seed2/	89	93334656
+outputs/logits_valid/trfda/unet/seed0/	89	93334656
+outputs/logits_valid/trfda/unet/seed1/	89	93334656
+outputs/logits_valid/trfda/unet/seed2/	89	93334656
+outputs/logits_valid/trhm/prithvi_eo_v2_300/seed0/	89	93334656
+outputs/logits_valid/trhm/prithvi_eo_v2_300/seed1/	89	93334656
+outputs/logits_valid/trhm/prithvi_eo_v2_300/seed2/	89	93334656
+outputs/logits_valid/trhm/terramind_v1_base/seed0/	89	93334656
+outputs/logits_valid/trhm/terramind_v1_base/seed1/	89	93334656
+outputs/logits_valid/trhm/terramind_v1_base/seed2/	89	93334656
+outputs/logits_valid/trhm/unet/seed0/	89	93334656
+outputs/logits_valid/trhm/unet/seed1/	89	93334656
+outputs/logits_valid/trhm/unet/seed2/	89	93334656

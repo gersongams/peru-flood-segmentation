@@ -854,3 +854,27 @@ Logits and checkpoints stay on the pod volumes: `2hlsi10opwelsr` for the first 8
 **Cost.** ≈ 22 USD in all, from the account balance read through the API: 15.00 → 1.91 USD
 (2026-12-11 → 12-15), then 51.01 → 41.97 USD (2026-12-16 → 12-17, after a top-up). This includes
 storage of stopped pods, the slow pod, and the runs lost when the volume filled.
+
+## 2026-12-22 — Storage: TerraMind and Prithvi checkpoints and most logits moved to S3
+
+To free disk, 32,073 files (79.43 GB) were moved to the same private bucket as on 2026-10-28
+(`ARCHIVE_BUCKET` in `.env`; us-east-1, GLACIER_IR, same relative paths as keys). This replaces the
+2026-10-28 rule that the 36 frozen checkpoints and all logits stay local. List:
+`docs/s3_archive_manifest.txt` (checkpoints per file, logits per directory).
+
+Moved:
+- The 24 frozen TerraMind and Prithvi checkpoints (45.82 GB).
+- The `.npy` files of `outputs/logits_dev`, `logits_valid`, `logits_s1f11_test`, and `logits_2017`
+  except `logits_2017/peru/unet` (32,049 files, 33.61 GB).
+
+Still local: all U-Net checkpoints, `outputs/logits_test`, `outputs/logits_2017/peru/unet` (read by
+the system), and every `run.json`, metric, log and config.
+
+Checks before deleting: the 24 checkpoints matched the sha256 in `configs/frozen.yaml`; the S3 ETag of
+every file matched the MD5 of the local copy; one checkpoint (`runs_cloud/terramind_v1_base` seed 0)
+was downloaded again and matched its sha256.
+
+Scripts that read these files (dev analysis, calibration, 2017 scoring, `evaluate_frozen.py`) need them
+restored first, from the repo root:
+- one file: `aws s3 cp s3://$ARCHIVE_BUCKET/<path> <path>`
+- a directory: `aws s3 sync s3://$ARCHIVE_BUCKET/<dir> <dir>`
