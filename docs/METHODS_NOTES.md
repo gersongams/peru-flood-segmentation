@@ -3658,3 +3658,30 @@ resolution, not from the encoders.
 **Feeds:** course write-up `docs/sprint13_ablacion_slicing.md`; thesis Chapter III results and
 discussion (why the U-Net led; FM + branch as best model) and Chapter IV conclusions; paper, main
 ablation.
+
+## 2026-12-18: Week-14 course deliverable, final reproducible tables and figure (no new runs)
+
+- **What and why.** The course asks in week 14 for final reproducible tables and figures, plus data
+  and model cards. Branch `entregable-semana-14`, folder `docs/entregable_semana14/`. The notebook
+  `entregable_semana14.ipynb` (built by `build_notebook.py`) rebuilds the sprint-13 results from
+  the committed slice reports `docs/figs/sprint13/*_report.csv` (rows with `chips == "todos los
+  recortes"`). Nothing is trained, and no test split is read.
+- **Tables.** (1) The six same-pod configurations × 7 segments (global, 1 px edge band, recall of
+  bodies < 1 ha, low contrast, ≥ 1.5 px from the edge, label-quality ok / doubtful), mean ± std over
+  3 seeds. (2) Variant − reference deltas with the chip-bootstrap 95 % CI from
+  `scripts/slice_report.py`.
+- **Figures** (`docs/entregable_semana14/figs/`): (1) global IoU of the six configurations; (2) reference →
+  variant per segment; (3) difference against the same-pod U-Net with 95 % CI; (4) IoU on ok vs
+  doubtful-label chips. The "away from the edge" panel of (2) uses a fixed 0.90–1.0 axis so that
+  changes of ≤ 0.002 are not exaggerated. Prithvi + branch there is −0.0019 [−0.0037, −0.0004], so the
+  text says "almost no change", not "no change". `figs/tabla_final.csv` holds the full table.
+- **Cards.** `model_card.md` (deployed U-Net and TerraMind + branch; the test rows are the October
+  models without the branch) and `data_card.md` (Spanish version of `docs/peru_data_card.md`, plus
+  the biases measured after the freeze). Every number cites its source file.
+- **Check.** The global values reproduce the sprint-13 write-up: 0.9389, 0.9383, 0.9287, 0.9459,
+  0.9218, 0.9389, with Δ TerraMind + branch − U-Net = +0.0070 [+0.0043, +0.0104].
+- **Observation for the discussion.** The label-quality slice is descriptive and was not
+  pre-registered as a decision. On chips with doubtful labels, IoU is 0.843–0.859 for every model,
+  against 0.934–0.951 on chips with ok labels. This is consistent with the labels setting a ceiling
+  (M6 in `docs/plan_mejora_sprint.md`).
+- **Feeds.** Chapter III results (final table and figure); course week-14 deliverable.
