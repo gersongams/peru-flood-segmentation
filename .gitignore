@@ -35,3 +35,5 @@ app/dist/
 app/public/data
 .playwright-mcp/
 app/public/terrain/
+# Plantilla de tesis de la EPG (no se versiona)
+docs/Plantilla_Tesis_Maestria_UNI_Investigacion.docx
