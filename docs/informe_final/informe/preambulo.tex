@@ -1,0 +1,148 @@
+% Preámbulo del informe final. Reproduce el formato de la plantilla
+% «Plantilla_Tesis_Maestria_UNI_Investigacion.docx»: A4, margen izquierdo de 3 cm y los demás de
+% 2.5 cm, Arial de 12 puntos, interlineado de 1.5, párrafos justificados sin sangría, número de
+% página arriba a la derecha, rótulos de tablas y figuras en dos líneas y referencias a doble espacio.
+% Compila con XeLaTeX (latexmk -xelatex main.tex) o con Tectonic (tectonic main.tex).
+
+\usepackage{iftex}
+\usepackage{fontspec}
+% Arial, como pide la plantilla. Donde no esté instalada (Overleaf) se usa TeX Gyre Heros.
+\IfFontExistsTF{Arial}{%
+  \setmainfont{Arial}\setsansfont{Arial}%
+}{%
+  \setmainfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+    ItalicFont=*-italic,BoldItalicFont=*-bolditalic]%
+  \setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+    ItalicFont=*-italic,BoldItalicFont=*-bolditalic]%
+}
+% Poppins negrita para el nombre de la universidad en la carátula (licencia OFL, en fuentes/).
+\newfontfamily\fuenteuni{Poppins-Bold.ttf}[Path=fuentes/]
+
+\usepackage[english,spanish,es-nodecimaldot,es-noshorthands,es-tabla,es-noindentfirst,es-nosectiondot]{babel}
+\usepackage[a4paper,left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm,headheight=15pt,headsep=0.6cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.35}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\emergencystretch=2em
+
+\usepackage{amsmath}
+\usepackage{graphicx}
+\graphicspath{{figuras/}}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{pdflscape}
+\usepackage{enumitem}
+\usepackage{etoolbox}
+\usepackage{newfloat}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{siunitx}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+\usepackage[natbibapa]{apacite}
+
+% ---------- Números y unidades ----------
+\sisetup{output-decimal-marker={.},group-separator={\,},group-minimum-digits=4,mode=text,
+  text-family-to-math=true,reset-text-series=false,reset-text-shape=false}
+
+% ---------- Número de página: arriba a la derecha, sin texto ----------
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\pagestyle{plain}
+
+% ---------- Títulos ----------
+% Secciones preliminares y finales (estilo «Sección de tesis»): 14 puntos, negrita, centrado.
+\newcommand{\seccionfrontal}[1]{%
+  \clearpage\phantomsection\addcontentsline{toc}{chapter}{#1}%
+  {\centering\fontsize{14}{17}\selectfont\bfseries #1\par}\vspace{10pt}}
+% Capítulos (estilo «Título 1»): «CAPÍTULO I. TÍTULO», 14 puntos, negrita, a la izquierda.
+\newcommand{\capitulo}[1]{%
+  \clearpage\refstepcounter{chapter}\phantomsection
+  \addcontentsline{toc}{chapter}{CAPÍTULO \Roman{chapter}. #1}%
+  {\raggedright\fontsize{14}{17}\selectfont\bfseries CAPÍTULO \Roman{chapter}. #1\par}\vspace{6pt}}
+\titleformat{\section}{\normalfont\normalsize\bfseries\raggedright}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt}{2pt}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\raggedright}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+% Subtítulo sin número, dentro de una sección (no entra en el índice).
+\newcommand{\apartado}[1]{\par\vspace{6pt}{\raggedright\bfseries #1\par}\nopagebreak}
+% Rótulo en línea, como los de la sección de Metodología de la plantilla.
+\newcommand{\rotulo}[1]{\textbf{#1}}
+
+% ---------- Índices ----------
+\makeatletter
+\renewcommand{\@dotsep}{1.6}
+\renewcommand*\l@chapter{\@dottedtocline{0}{0cm}{0cm}}
+\renewcommand*\l@section{\@dottedtocline{1}{0.53cm}{2.2em}}
+\renewcommand*\l@subsection{\@dottedtocline{2}{1.06cm}{3.0em}}
+\renewcommand*\l@figure{\@dottedtocline{1}{0cm}{5.6em}}
+\let\l@table\l@figure
+\newcommand{\imprimirindice}[1]{{\setstretch{1.2}\setlength{\parskip}{2pt}\small\@starttoc{#1}}}
+\makeatother
+\newcommand{\subtitulolista}[1]{\par\vspace{10pt}{\raggedright\bfseries #1\par}\vspace{2pt}}
+
+% ---------- Tablas, figuras y cuadros ----------
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\counterwithout{equation}{chapter}
+\DeclareFloatingEnvironment[fileext=loc,name=Cuadro,placement=htbp,within=none]{cuadro}
+\makeatletter
+\let\l@cuadro\l@figure
+\makeatother
+% Rótulo en negrita y, en la línea siguiente, el título en cursiva (como en la plantilla).
+\DeclareCaptionFormat{plantilla}{\textbf{#1}\par\textit{#3}}
+\DeclareCaptionLabelFormat{plantilla}{#1 #2}
+\DeclareCaptionListFormat{figura}{Figura #2.}
+\DeclareCaptionListFormat{tabla}{Tabla #2.}
+\DeclareCaptionListFormat{cuadro}{Cuadro #2.}
+\captionsetup{format=plantilla,labelformat=plantilla,labelsep=none,justification=raggedright,
+  singlelinecheck=false,font={normalsize,stretch=1.15},skip=5pt,position=top}
+\captionsetup[figure]{listformat=figura,position=top}
+\captionsetup[table]{listformat=tabla}
+\captionsetup[cuadro]{listformat=cuadro}
+\addto\captionsspanish{\renewcommand{\tablename}{Tabla}\renewcommand{\figurename}{Figura}}
+% Dentro de tablas y cuadros: interlineado sencillo y letra de 11 puntos.
+\AtBeginEnvironment{table}{\setstretch{1.08}\small}
+\AtBeginEnvironment{cuadro}{\setstretch{1.08}\small}
+\AtBeginEnvironment{longtable}{\setstretch{1.08}\small}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\renewcommand{\arraystretch}{1.18}
+% Nota al pie de una tabla o figura (estilo «Nota de elemento»): 10 puntos.
+\newcommand{\nota}[1]{\par\vspace{3pt}{\raggedright\footnotesize\setstretch{1.1}Nota. #1\par}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+
+% ---------- Listas ----------
+\setlist{itemsep=2pt,topsep=2pt,parsep=0pt,partopsep=0pt,leftmargin=1.6em}
+\setlist[enumerate]{label=\arabic*.}
+
+% ---------- Texto ----------
+\newcommand{\ingles}[1]{\textit{#1}}          % palabras que no son del español
+\DeclareUrlCommand\ruta{\urlstyle{tt}}        % rutas y nombres de archivo
+\renewcommand{\UrlFont}{\ttfamily\small}
+\newcommand{\codigo}[1]{\texttt{\small #1}}
+\newcommand{\pe}{\ensuremath{\pm}}
+
+% ---------- Referencias (APA, doble espacio y sangría francesa de 1.27 cm) ----------
+\renewcommand{\bibsection}{}
+\AtBeginDocument{\setlength{\bibleftmargin}{1.27cm}\setlength{\bibindent}{-1.27cm}}
+\renewcommand{\bibliographytypesize}{\normalsize}

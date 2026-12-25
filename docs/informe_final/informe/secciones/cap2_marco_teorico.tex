@@ -1,0 +1,287 @@
+% CAPÍTULO II. MARCO TEÓRICO
+% Base: docs/parcial/informe_parcial.pdf (sección 1.1.2 y capítulo III), ampliado con las bases de
+% la etapa de mejora (búsqueda de hiperparámetros, ablación por segmentos, documentación).
+
+\capitulo{MARCO TEÓRICO}
+
+\section{Antecedentes de la investigación}
+\label{sec:antecedentes}
+
+Los antecedentes se presentan por tema, y el Cuadro~\ref{cua:antecedentes} compara los más
+cercanos a este trabajo. La búsqueda no fue una revisión sistemática. Cada valor se reproduce en
+la escala de su fuente, porcentaje o proporción.
+
+\apartado{Modelos y conjuntos de referencia}
+
+Sen1Floods11 reúne 446 recortes de Sentinel-1 y Sentinel-2 etiquetados a mano en 11 eventos de
+inundación \citep{bonafilia_sen1floods11_2020}, y es el conjunto con el que se comparan los
+modelos. En él, \citet{li_assessment_2023} obtuvieron un IoU de agua de 84.03~\% con una U-Net y
+de 81.98~\% con Prithvi-100M; en Bolivia, región excluida del entrenamiento, el orden se invirtió
+(76.62 frente a 70.57~\%) \citep[Tablas~2 y~3]{li_assessment_2023}. Los modelos fundacionales más
+recientes informan valores similares dentro de la distribución de entrenamiento: 82.2~\% para
+Prithvi-EO-2.0 300M \citep[Tabla~IV, p.~12 del PDF]{szwarcman_prithvi-eo-2_2024} y 82.26~\% para
+TerraMind v1-B \citep[Tabla~8, p.~7390]{jakubik_terramind_2025}. En el banco de pruebas PANGAEA,
+con los codificadores congelados, una U-Net obtuvo el mayor mIoU, 91.42~\%
+\citep[Tabla~5, p.~13 del PDF]{marsocci_pangaea_2026}.
+% fuente: docs/parcial/informe_parcial.pdf, sección 1.1.2; docs/REFERENCES.md, tabla de resultados publicados.
+
+Un antecedente directo de la etapa de mejora es Prithvi-CAFE, que combina el codificador de
+Prithvi con una rama convolucional y alcanza un IoU de agua de 83.41~\% en Sen1Floods11
+\citep[Tabla~1, p.~6]{kaushik_prithvi-cafe_2026}. En esta investigación, una rama de ese tipo no
+se propone como arquitectura nueva: se usa como ablación controlada, para medir cuánto del error
+de los modelos fundacionales depende de la resolución a la que forman su salida.
+% fuente: docs/REFERENCES.md (Prithvi-CAFE, Tabla 1, p. 6); docs/sprint13_ablacion_slicing.md, sección 4.1.
+
+\apartado{Generalización y adaptación}
+
+\citet{kolluru_land_2026} aplicaron sin adaptación el modelo público de Prithvi-EO-2.0 a 19
+eventos no vistos y obtuvieron, frente al producto automático Copernicus GFM, un IoU medio por
+evento de 0.46, con precisión de 0.49 y \ingles{recall} de 0.90 \citep[p.~7]{kolluru_land_2026}.
+Los autores advierten que GFM excluye el agua permanente, de modo que parte del desacuerdo viene
+de la definición de agua. En adaptación de dominio, el conjunto LoveDA mostró que el
+autoentrenamiento lleva la clase agua de 49.42 a 64.49, cerca de la cota superior de 65.89
+\citep[Tabla~6, p.~8 del PDF]{wang_loveda_2021}; su protocolo de tres niveles (sin adaptar,
+adaptado y cota superior) es el que sigue esta investigación. \citet{chen_improving_2026} elevaron
+una U-Net de 0.636 a 0.803 de IoU con autoentrenamiento en inundaciones costeras, pero con radar y
+sin adaptar el modelo fundacional \citep[Tabla~4]{chen_improving_2026}.
+% fuente: docs/parcial/informe_parcial.pdf, sección 1.1.2.
+
+\apartado{Calibración}
+
+Las redes neuronales modernas tienden a ser sobreconfiadas \citep{guo_calibration_2017}, y la
+calidad de la incertidumbre se degrada bajo cambio de dominio \citep{ovadia_can_2019}.
+\citet{banerjee_explainable_2026} midieron el error de calibración esperado (ECE) en Sen1Floods11
+con radar y tres clases: 0.0675 para una U-Net y 0.0694 para SegFormer-b2
+\citep[Tabla~5, p.~12 del PDF]{banerjee_explainable_2026}.
+% fuente: docs/parcial/informe_parcial.pdf, sección 1.1.2.
+
+\apartado{Estudios en el Perú}
+
+\citet{shen_flood_2022} entrenaron modelos UNet++ con Sen1Floods11 y los aplicaron a la inundación
+del río Piura de 2017, con un IoU de extracción de agua de 0.69
+\citep[Tabla~3, p.~137]{shen_flood_2022}. \citet{brenaaliaga_estimacion_2026} estimaron la
+dinámica de las inundaciones en la cuenca del río Tumbes con bosque aleatorio y radar, con un IoU
+de 69.02~\% \citep[Tabla~2, p.~221]{brenaaliaga_estimacion_2026}.
+% fuente: docs/parcial/informe_parcial.pdf, sección 1.1.2.
+
+\begin{cuadro}[htbp]
+\caption{Comparación de antecedentes}
+\label{cua:antecedentes}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}L{4.0cm}L{3.9cm}Y@{}}
+\toprule
+Estudio & Enfoque y datos & Resultado o evidencia & Límite y pertinencia \\
+\midrule
+\citet{li_assessment_2023} & Prithvi-100M frente a U-Net; Sen1Floods11, con Bolivia excluida del
+entrenamiento & IoU de agua: U-Net 84.03 y Prithvi 81.98; en Bolivia, 70.57 y 76.62 & Sin el Perú,
+sin adaptación ni calibración. Fija la comparación de referencia \\
+\addlinespace
+\citet{shen_flood_2022} & UNet++ entrenada en Sen1Floods11; Sentinel-1 y Sentinel-2; Piura, 2017 &
+IoU de agua 0.69 & Sin modelos fundacionales ni calibración. Mismo evento que la prueba de 2017 \\
+\addlinespace
+\citet{kolluru_land_2026} & Prithvi-EO-2.0 sin adaptación; HLS (30~m); 19 eventos & IoU medio
+0.46; precisión 0.49 (frente a GFM) & Referencia automática; sin adaptación. Muestra la pérdida
+fuera de la distribución \\
+\addlinespace
+\citet{chen_improving_2026} & Autoentrenamiento en la prueba; Sentinel-1 & IoU de 0.636 a 0.803 &
+Radar; el modelo fundacional queda sin adaptar \\
+\addlinespace
+\citet{brenaaliaga_estimacion_2026} & Bosque aleatorio, SDWI y HAND; Sentinel-1; Tumbes,
+2023--2025 & IoU 69.02~\% & Radar y aprendizaje clásico. Antecedente nacional reciente \\
+\addlinespace
+\citet{banerjee_explainable_2026} & U-Net y SegFormer con ECE; Sen1Floods11 (radar) & ECE 0.0675 y
+0.0694 & Radar; sin cambio de dominio \\
+\addlinespace
+\citet{kaushik_prithvi-cafe_2026} & Prithvi con una rama convolucional; Sen1Floods11 & IoU de agua
+83.41 & Sin el Perú ni análisis por segmentos. Antecedente de la rama de la etapa de mejora \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia a partir de las tablas citadas en el texto. Cada valor se reproduce en la
+escala de su fuente (porcentaje o proporción).}
+\end{cuadro}
+
+De la comparación se desprende la brecha que orienta el trabajo. Los estudios con modelos
+fundacionales no incluyen la costa árida peruana, los estudios peruanos no usan modelos
+fundacionales ni miden la calibración, y los trabajos de adaptación en inundaciones se hicieron
+con radar.
+
+\section{Bases teóricas}
+
+Las bases se ordenan según las variables: primero los datos de partida, luego los modelos y su
+adaptación (variable independiente) y, por último, las medidas de exactitud y de calibración
+(variable dependiente). Al final se añaden las que sostienen la etapa de mejora.
+
+\apartado{Imágenes Sentinel-2 e índices de agua}
+
+La misión Sentinel-2 observa la superficie con un instrumento de 13 bandas, de 10, 20 y 60~m de
+resolución, y con dos satélites revisita el ecuador cada cinco días
+\citep[§1.1, p.~9]{esa_sentinel2_2015}. El producto de nivel 1C entrega reflectancia en el techo
+de la atmósfera en teselas de 110 × 110~km \citep{esa_s2products_2026}. El agua refleja poco en el
+infrarrojo, a diferencia del suelo y de la vegetación; los índices NDWI
+\citep{mcfeeters_use_1996} y MNDWI \citep{xu_modification_2006} aprovechan ese contraste:
+\begin{equation}
+\mathrm{NDWI} = \frac{\rho_{B3} - \rho_{B8}}{\rho_{B3} + \rho_{B8}}, \qquad
+\mathrm{MNDWI} = \frac{\rho_{B3} - \rho_{B11}}{\rho_{B3} + \rho_{B11}},
+\label{eq:indices}
+\end{equation}
+donde $\rho$ es la reflectancia de cada banda. Un umbral sobre estos índices es el método más
+simple para separar el agua y sirve aquí como referencia sin aprendizaje.
+
+\apartado{Segmentación semántica y U-Net}
+
+La segmentación semántica asigna una clase a cada píxel \citep{long_fully_2015}. La U-Net combina
+un codificador y un decodificador simétricos con conexiones directas entre niveles, que recuperan
+el detalle espacial \citep{ronneberger_unet_2015}; su codificador puede ser una red residual
+\citep{he_deep_2016}. La pérdida de Dice optimiza el solapamiento entre predicción y referencia,
+lo que conviene cuando una clase ocupa pocos píxeles \citep{milletari_vnet_2016}.
+
+\apartado{Modelos fundacionales geoespaciales}
+
+Un modelo fundacional se entrena con datos amplios, por lo general con autosupervisión, y se
+adapta después a muchas tareas \citep[§1, p.~3]{bommasani_opportunities_2021}. Los geoespaciales
+son Transformers de visión \citep{dosovitskiy_image_2021} preentrenados con imágenes satelitales.
+Prithvi-EO-2.0 se preentrenó por autocodificación enmascarada sobre imágenes HLS de 30~m
+\citep[§III-B]{szwarcman_prithvi-eo-2_2024}, y TerraMind es un modelo generativo que relaciona
+varias modalidades, entre ellas Sentinel-2 de nivel 1C \citep{jakubik_terramind_2025}. Para
+segmentar, se les añade un decodificador y se ajustan con datos etiquetados (ajuste fino). La
+investigación los usa mediante la biblioteca TerraTorch \citep{gomes_terratorch_2025}.
+
+Frente a la U-Net, estos modelos aportan un preentrenamiento mucho mayor, pero procesan la imagen
+en parches de 16 × 16 píxeles. El decodificador debe reconstruir el detalle espacial a partir de
+esa malla gruesa, y la resolución a la que termina condiciona la nitidez de los bordes de la
+predicción. Este punto se examina en la etapa de mejora (Sección~\ref{sec:sprint13}).
+
+\apartado{Cambio de dominio y adaptación no supervisada}
+
+Hay cambio de dominio cuando la distribución de los datos de entrenamiento (origen) difiere de la
+de aplicación (objetivo). El error en el objetivo queda acotado por el error en el origen más una
+medida de la divergencia entre ambas distribuciones
+\citep[Teorema~2, p.~157]{bendavid_theory_2010}. La adaptación no supervisada usa datos del
+objetivo sin etiquetas. Se consideran tres familias.
+
+\begin{itemize}
+\item \rotulo{Alineación de la entrada.} La igualación de histogramas lleva la distribución de
+cada banda a la de otro conjunto \citep{gonzalez_digital_2018}. La adaptación en el dominio de
+Fourier (FDA) reemplaza la amplitud de baja frecuencia de una imagen por la de otra y conserva su
+fase \citep{yang_fda_2020}.
+\item \rotulo{Alineación de estadísticas internas.} AdaBN recalcula las estadísticas de las capas
+de normalización por lotes con datos del objetivo \citep{li_adaptive_2018}. Solo actúa sobre ese
+tipo de capas, que en los modelos fundacionales están únicamente en el decodificador.
+\item \rotulo{Autoentrenamiento.} El modelo genera pseudoetiquetas en el objetivo y se reentrena
+con ellas \citep{zou_unsupervised_2018}, por lo general con un maestro de media móvil
+\citep{tarvainen_mean_2017}.
+\end{itemize}
+
+\apartado{Métricas de exactitud}
+
+Con los verdaderos positivos (TP), los falsos positivos (FP) y los falsos negativos (FN) de la
+clase agua:
+\begin{equation}
+\mathrm{IoU} = \frac{TP}{TP + FP + FN}, \qquad
+\text{precisión} = \frac{TP}{TP + FP}, \qquad
+\textit{recall} = \frac{TP}{TP + FN}.
+\label{eq:iou}
+\end{equation}
+El IoU es la medida habitual en segmentación \citep{everingham_pascal_2010} y no premia acertar el
+fondo, que aquí es la clase mayoritaria.
+
+\apartado{Calibración e incertidumbre}
+
+Un modelo está calibrado cuando su confianza coincide con su frecuencia de acierto. El error de
+calibración esperado agrupa las predicciones en $M$ intervalos de confianza $B_m$ y promedia la
+diferencia entre exactitud y confianza \citep{guo_calibration_2017,pakdamannaeini_obtaining_2015}:
+\begin{equation}
+\mathrm{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{n}\,\bigl|\mathrm{acc}(B_m) - \mathrm{conf}(B_m)\bigr|.
+\label{eq:ece}
+\end{equation}
+El escalado de temperatura divide las salidas del modelo por un escalar ajustado en validación
+\citep{guo_calibration_2017}, y los ensambles promedian las probabilidades de modelos entrenados
+con distintas semillas \citep{lakshminarayanan_simple_2017}. La utilidad de la incertidumbre para
+señalar errores se mide con el área bajo la curva ROC (AUROC) al separar los píxeles mal
+clasificados de los correctos; 0.5 equivale al azar \citep{hendrycks_baseline_2017}.
+
+\apartado{Inferencia por remuestreo}
+
+El remuestreo \ingles{bootstrap} estima la variabilidad de un estadístico recalculándolo sobre
+muestras extraídas con reemplazo \citep{efron_introduction_1993}. Cuando dos métodos se evalúan
+sobre los mismos recortes, el remuestreo pareado da el intervalo de confianza de su diferencia. Si
+el intervalo al 95~\% incluye el cero, no se detecta una diferencia, lo que no demuestra que los
+métodos sean equivalentes.
+
+\apartado{Búsqueda de hiperparámetros}
+
+La optimización bayesiana elige cada configuración de prueba a partir de las ya evaluadas, en
+lugar de recorrer una malla fija. El estimador de Parzen estructurado en árbol (TPE) modela por
+separado la densidad de las configuraciones con buen y con mal resultado, y propone la siguiente
+donde el cociente entre ambas es mayor \citep{bergstra_algorithms_2011}. La biblioteca Optuna
+implementa este muestreador junto con reglas de poda, que interrumpen una prueba cuando su curva
+de validación va por debajo de la mediana de las anteriores \citep{akiba_optuna_2019}. La poda
+ahorra cómputo, pero favorece a las configuraciones que aprenden rápido.
+
+\apartado{Ablación y análisis por segmentos}
+
+Una ablación cambia un solo componente del modelo y mantiene fijo lo demás, de modo que la
+diferencia de desempeño se pueda atribuir a ese componente. El análisis por segmentos calcula la
+métrica sobre subconjuntos de píxeles definidos de antemano (por ejemplo, según su distancia al
+borde del agua o según el tamaño del cuerpo de agua) y muestra dónde se produce un cambio que la
+métrica global promedia. En este trabajo los segmentos se definen solo con la etiqueta y con la
+imagen, sin usar ninguna predicción, para que sean los mismos en todos los modelos.
+
+\apartado{Documentación de modelos y de datos}
+
+Las tarjetas de modelo describen, en un formato breve, el uso previsto de un modelo, los datos con
+que se entrenó, sus métricas por condición y sus limitaciones \citep{mitchell_model_2019}. Las
+hojas de datos cumplen la misma función para un conjunto de datos: su origen, su composición, su
+proceso de recolección y los usos recomendados \citep{gebru_datasheets_2021}. Ambas se usan aquí
+para cerrar la etapa de mejora (Anexo~2).
+
+\section{Definición de términos básicos}
+
+\begin{description}[leftmargin=0pt,labelindent=0pt,itemsep=2pt]
+\item[Ablación.] Experimento en que se cambia un solo componente y se mantiene fijo lo demás.
+\item[Agua de bajo contraste.] Píxeles de agua con NDWI entre −0.1 y 0.1; corresponden a agua
+turbia o somera.
+\item[Agua detectada.] Píxeles que el modelo clasifica como agua (probabilidad mayor que 0.5);
+incluye el agua permanente.
+\item[Ajuste fino.] Entrenamiento adicional de un modelo preentrenado con datos etiquetados de
+una tarea.
+\item[Área inundada.] Superficie de los píxeles que pasan de no agua a agua entre una imagen
+previa al evento y la fecha analizada.
+\item[Brecha cerrada.] Parte de la diferencia entre el modelo de origen y el entrenado en el Perú
+que recupera un método:
+$(\mathrm{IoU} - \mathrm{IoU}_{\text{origen}})/(\mathrm{IoU}_{\text{Perú}} - \mathrm{IoU}_{\text{origen}})$.
+\item[\textit{Buffer}.] Franja de recortes sin uso que separa los recortes de entrenamiento de los
+de validación y de prueba.
+\item[Cambio de dominio.] Diferencia entre la distribución de los datos de entrenamiento y la de
+los datos en que se aplica el modelo.
+\item[Configuración congelada.] Modelo, punto de control, semilla y transformaciones fijados en un
+archivo versionado antes de evaluar la prueba.
+\item[Cota superior.] Modelo entrenado con datos etiquetados del dominio objetivo; referencia de
+lo que se podría alcanzar con etiquetas.
+\item[Dominio de origen y dominio objetivo.] Sen1Floods11 y las imágenes peruanas,
+respectivamente.
+\item[Ensamble.] Promedio de las probabilidades de los modelos de las tres semillas.
+\item[Escena completa.] Una tesela Sentinel-2 de nivel 1C, de unos 110 × 110~km; es la unidad con
+que se medirá el tiempo del sistema.
+\item[Esquema de entrenamiento.] Datos con que se entrena un modelo: solo Sen1Floods11, solo el
+Perú, o Sen1Floods11 seguido de ajuste fino en el Perú.
+\item[Franja del borde.] Píxeles situados a un píxel o menos del límite entre agua y no agua de la
+etiqueta.
+\item[IoU de agua.] Intersección sobre la unión de la clase agua (Ecuación~\ref{eq:iou}),
+agregada sobre todos los píxeles etiquetados de una partición.
+\item[Modelo de origen.] Modelo entrenado solo con Sen1Floods11 y aplicado al Perú sin adaptar.
+\item[Rama a resolución completa.] Red convolucional poco profunda que procesa la imagen de
+entrada y entrega mapas de características a resolución 1, 1/2 y 1/4 al decodificador de un modelo
+fundacional.
+\item[Recorte.] Porción de imagen de 512 × 512 píxeles (5.12 × 5.12~km a 10~m); es la unidad de
+entrenamiento y de evaluación.
+\item[Recorte con etiqueta dudosa.] Recorte que una regla fija, que no usa ningún modelo, señala
+porque su etiqueta marca como seco algo que parece agua.
+\item[Segmento.] Subconjunto de píxeles de la validación definido por una propiedad de la etiqueta
+o de la imagen, sobre el que se calcula la métrica por separado.
+\item[Semilla.] Valor que fija la inicialización aleatoria de una corrida; cada configuración se
+entrena con las semillas 0, 1 y 2.
+\item[Tesela.] Unidad de distribución de los productos Sentinel-2 de nivel 1C, de 110 × 110~km.
+\item[Variación entre corridas.] Diferencia de IoU entre dos entrenamientos con la misma
+configuración y la misma semilla.
+\end{description}

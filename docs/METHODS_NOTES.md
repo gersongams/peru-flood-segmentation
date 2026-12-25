@@ -3685,3 +3685,53 @@ ablation.
   against 0.934–0.951 on chips with ok labels. This is consistent with the labels setting a ceiling
   (M6 in `docs/plan_mejora_sprint.md`).
 - **Feeds.** Chapter III results (final table and figure); course week-14 deliverable.
+
+## 2026-12-25: Week-15 course deliverable, final report and slides in the research-thesis template (no new runs)
+
+**What and why.** Final report (examen final) for MIA-403, built in `docs/informe_final/`: a LaTeX
+report that follows `Plantilla_Tesis_Maestria_UNI_Investigacion.docx` (tesis de investigación), a
+Beamer presentation, and a PDF of each. The teacher asked for the template closest to the thesis
+type and for the LaTeX and the PDF of both documents. The midterm report was reformatted to the new
+template and the results of weeks 11 to 14 were added. No model was trained and no test split was
+evaluated.
+
+**Method.**
+- The midterm LaTeX lives in the Overleaf repo, which is not on this machine. The text was rebuilt
+  from `docs/parcial/informe_parcial.pdf` and from the repo write-ups (`plan_mejora_sprint.md`,
+  `m1_busqueda_bayesiana.md`, `m1_hallazgos.md`, `sprint13_ablacion_slicing.md`,
+  `entregable_semana14/`, `phaseD_test.md`, `system_evaluation_protocol.md`, `NEXT_STEPS.md`).
+- Midterm figures were cropped or extracted from the midterm PDF. The four week-14 figures were
+  regenerated without titles by `scripts/figures/fig_informe_final.py` from
+  `docs/figs/sprint13/*_report.csv`; its assert on the six global IoU values passed.
+- `referencias.bib` was generated from the cited keys of `docs/literature_thesis.bib` (titles
+  brace-protected, `url` dropped when a `doi` exists, `note` dropped), plus four new entries checked
+  against doi.org and the NeurIPS proceedings page: Akiba et al. 2019 (Optuna), Mitchell et al. 2019
+  (model cards), Gebru et al. 2021 (datasheets), Bergstra et al. 2011 (TPE).
+- Compiled with Tectonic 0.17.0 (XeTeX), Arial 12 pt.
+
+**Choices.** Where the template and `WRITING_RULES.md` differ, the template wins for this
+deliverable (12 pt, 2.5 cm top margin, arabic page numbers throughout, sequential Tabla / Figura /
+Cuadro numbering). Results are ordered by week (4 to 14). Improvement-stage IoU is given with four
+decimals. HE3 is reported as pending. TerraMind + branch is reported as the best configuration on
+`peru-dev` only.
+
+**Checks.** Both documents compile; the report has 65 pages and no unresolved references or
+citations; the deck has 14 slides. Not done: visual inspection of the rendered pages, the claim
+audit, and the word count of the Resumen and Abstract. Four tables overflow the right margin by 5
+to 25 pt.
+
+**Caveats for the authors.**
+- Chapters III and IV and the annexes are condensed compared with the midterm, because of the
+  delivery deadline.
+- The sentences on the exploratory analysis and the gradient-boosting table were copied from the
+  midterm PDF and were not re-checked against the underlying result files.
+- To confirm: the title has 21 words (limit 20); advisor "por asignar"; research line "por
+  confirmar"; generic dedication and acknowledgements.
+- The improvement plan is labelled week 11 in the report (branch `avance-sem11-mejora-del-modelo`),
+  while an earlier heading in this file calls it week 10.
+- The GPU cost in Annex 2 quotes three figures from three documents (34.11 USD to 12 Nov, 5.41 USD
+  for M1, about 22 USD for sprint 13); they were not reconciled against the account.
+- Per `WRITING_RULES.md` §9, the authors should rewrite the argumentative paragraphs (Introducción,
+  §1.1, §3.2, Chapter IV) in their own voice.
+
+**Feeds.** Course deliverable only. The thesis chapters stay in the Overleaf repo.

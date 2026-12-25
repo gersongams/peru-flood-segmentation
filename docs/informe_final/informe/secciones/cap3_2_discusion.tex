@@ -1,0 +1,27 @@
+\section{Discusión e interpretación}
+
+El resultado de Sen1Floods11 coincide con lo publicado: dentro de la distribución de
+entrenamiento, una U-Net rinde tanto como los modelos fundacionales \citep{li_assessment_2023}. La
+diferencia aparece al cambiar de región. La U-Net de origen conservó el \ingles{recall} en el Perú
+y perdió precisión, lo que corresponde a falsos positivos sobre el desierto, y Prithvi fue el
+modelo que menos cayó. TerraMind cayó menos que la U-Net, pero con un intervalo que roza el cero.
+
+La adaptación por igualación de histogramas cerró el 88~\% de la brecha de la U-Net en 2023 sin
+usar etiquetas peruanas en el ajuste. Su selección, en cambio, sí usó la validación etiquetada, y
+en el evento de 2017 la misma adaptación bajó el IoU. Con las etiquetas de 2017, que favorecen el
+\ingles{recall}, no es posible separar cuánto de esa baja es real. La adaptación, por tanto, no se
+puede recomendar sin verificarla en cada evento.
+
+En la etapa de mejora, dos resultados fueron negativos y uno positivo. La búsqueda bayesiana y los
+índices de agua no superaron la variación entre corridas, lo que concuerda con la semana 5, donde
+los índices tampoco ayudaron al \ingles{gradient boosting}. La rama a resolución completa, en
+cambio, mejoró a los dos modelos fundacionales en la misma magnitud y solo en los segmentos donde
+la resolución importa. Los resultados por segmento apuntan a que la ventaja que tenía la U-Net
+provenía de la resolución de su salida y no de su codificador. Esta lectura es de los autores: la
+rama también añade parámetros, y no se corrió el control con la rama sola.
+
+Tres límites acotan lo anterior. Las cifras de la etapa de mejora son de la validación, que se usó
+para decidir, y de la validación a la prueba el IoU bajó entre 0.10 y 0.13 en octubre. Los datos
+provienen de dos eventos de una sola región. Y la incertidumbre calibrada no señala los errores
+más frecuentes, que se cometen con confianza alta.
+% fuente: docs/phaseD_test.md; docs/sprint13_ablacion_slicing.md, secciones 5 y 6.

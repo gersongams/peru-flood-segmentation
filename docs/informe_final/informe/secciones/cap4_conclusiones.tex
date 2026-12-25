@@ -1,0 +1,30 @@
+\capitulo{CONCLUSIONES Y RECOMENDACIONES}
+
+\section{Conclusiones}
+
+\begin{enumerate}
+\item En Sen1Floods11 no se detectó una diferencia de IoU de agua entre los modelos fundacionales
+y la U-Net. En la prueba peruana de 2023, los modelos de origen perdieron entre 0.080 y 0.257 de
+IoU, y los tres modelos entrenados con datos del Perú quedaron entre 0.815 y 0.828. Con esa
+evidencia se eligió la U-Net entrenada en el Perú para el sistema.
+\item La igualación de histogramas recuperó el 88~\% de la brecha de la U-Net en 2023, pero bajó
+el IoU frente a la referencia de 2017. El escalado de temperatura y los ensambles redujeron el
+ECE; la incertidumbre, sin embargo, no señala los errores en el agua de bajo contraste ni en los
+cuerpos pequeños.
+\item En la etapa de mejora, una rama convolucional a resolución completa subió el IoU de
+TerraMind y de Prithvi en 0.017 en la validación peruana, con la mejora concentrada en los bordes
+del agua. TerraMind con la rama alcanzó 0.9459 ± 0.0014 y es la mejor configuración en la
+validación. El sistema está implementado, pero su tiempo de procesamiento no se ha medido.
+\end{enumerate}
+
+\section{Recomendaciones}
+
+\begin{enumerate}
+\item Ejecutar la medición de tiempo del protocolo en las seis teselas antes de afirmar que el
+sistema cumple la tercera hipótesis, y repetirla con TerraMind con la rama antes de cambiar el
+modelo desplegado.
+\item Correr el control con la rama sola y, si se evalúa la nueva configuración en las particiones
+de prueba, declararlo como un segundo uso de esas particiones.
+\item Ampliar los datos con otro evento y otra región, y revisar las etiquetas dudosas, antes de
+extender las conclusiones fuera de la costa norte.
+\end{enumerate}

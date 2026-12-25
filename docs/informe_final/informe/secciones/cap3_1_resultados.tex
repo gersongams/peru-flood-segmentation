@@ -1,0 +1,374 @@
+% CAPÍTULO III. DESARROLLO DEL TRABAJO DE INVESTIGACIÓN
+\capitulo{DESARROLLO DEL TRABAJO DE INVESTIGACIÓN}
+
+\section{Análisis de los datos y resultados}
+
+Los resultados se presentan en el orden en que se obtuvieron, semana a semana, y terminan con el
+resultado final de la etapa de mejora. La Tabla~\ref{tab:por_objetivo} los resume por objetivo.
+Salvo indicación contraria, el IoU es el de la clase agua, como proporción, y cada cifra es la
+media ± desviación estándar de tres semillas.
+
+\begin{table}[htbp]
+\caption{Resultados por objetivo}
+\label{tab:por_objetivo}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{1.1cm}L{3.6cm}L{4.2cm}Y@{}}
+\toprule
+Objetivo & Indicador y unidad & Referencia & Resultado \\
+\midrule
+OE1 & IoU de agua (proporción), prueba de 2023 & U-Net de origen sin adaptar: 0.576 ± 0.037 &
+U-Net entrenada en el Perú: 0.828 ± 0.002. En la validación, tras la mejora: TerraMind con rama
+0.9459 ± 0.0014 frente a U-Net 0.9389 ± 0.0007 \\
+\addlinespace
+OE2 & Diferencia pareada de IoU; ECE (\%) & Modelo sin adaptar; modelo individual sin calibrar &
+Igualación de histogramas: +0.222 [0.132, 0.309]. ECE de 1.96 a 0.60~\% (todos los píxeles) \\
+\addlinespace
+OE3 & Requisitos cumplidos; tiempo por tesela (min) & 7 de 7 requisitos; mediana de 15 min o menos
+& Sistema implementado; comprobaciones preliminares de RF1, RF3 y RF5. Medición formal pendiente \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia. Intervalos de confianza al 95~\% por remuestreo de recortes.}
+\end{table}
+% fuente: docs/phaseD_test.md; docs/entregable_semana14/figs/tabla_final.csv; docs/NEXT_STEPS.md.
+
+\subsection{Análisis exploratorio de los datos (semana 4)}
+
+El conjunto peruano difiere del conjunto de origen en dos aspectos. El agua ocupa el 4.6~\% de los
+píxeles etiquetados del entrenamiento peruano y el 12.4~\% de la validación, y el 64.5~\% de los
+recortes de entrenamiento no tiene agua. Además, el suelo seco de la costa es más brillante que el
+de Sen1Floods11 (Figura~\ref{fig:dominio}). La revisión automática de etiquetas señaló 32 recortes
+(2.5~\%). Las bandas están muy correlacionadas dentro de cada grupo espectral (0.97 o más) y menos
+entre grupos (0.70 a 0.91).
+% fuente: docs/parcial/informe_parcial.pdf, sección 6.2; docs/entregable_semana14/data_card.md.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_cambio_dominio}
+\caption{Distribución de la reflectancia en Sen1Floods11 y en el conjunto peruano}
+\label{fig:dominio}
+\nota{Elaboración propia.}
+\end{figure}
+
+\subsection{Ingeniería de atributos (semana 5)}
+
+Para saber qué información basta para separar el agua, se entrenó un clasificador de
+\ingles{gradient boosting} por píxel con distintos atributos (Tabla~\ref{tab:atributos}). Añadir
+los índices de agua a las 13 bandas no mejoró el resultado. La banda B11 fue la más importante: al
+permutarla, el IoU cayó 0.88 (Figura~\ref{fig:bandas}).
+% fuente: docs/parcial/informe_parcial.pdf, sección 7.5; notebooks/importancia_conclusiones.md.
+
+\begin{table}[htbp]
+\caption{IoU de agua en la validación peruana según los atributos de entrada}
+\label{tab:atributos}
+\begin{tabularx}{\textwidth}{@{}Yr@{}}
+\toprule
+Configuración & IoU de agua \\
+\midrule
+\ingles{Gradient boosting}, 13 bandas & 0.930 ± 0.001 \\
+\ingles{Gradient boosting}, bandas e índices & 0.926 ± 0.003 \\
+\ingles{Gradient boosting}, bandas, índices y contexto & 0.929 ± 0.005 \\
+\ingles{Gradient boosting}, solo índices & 0.913 ± 0.004 \\
+Umbral de MNDWI (0.28) & 0.924 \\
+Umbral de MNDWI (0.15) & 0.836 \\
+U-Net entrenada en el Perú & 0.941 ± 0.002 \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_importancia_bandas}
+\caption{Importancia de las bandas por permutación}
+\label{fig:bandas}
+\nota{Elaboración propia.}
+\end{figure}
+
+\subsection{Línea base y adaptación de dominio (semanas 6 y 7)}
+
+La U-Net de origen, sin adaptar, obtuvo 0.836 ± 0.022 en la validación peruana, con precisión de
+0.848 y \ingles{recall} de 0.985: detecta casi toda el agua, pero marca como agua parte del
+desierto. La igualación de histogramas en el entrenamiento subió el IoU a 0.912 ± 0.003
+(precisión 0.962, \ingles{recall} 0.946). FDA lo bajó a 0.615 ± 0.112 y el autoentrenamiento fue
+inestable (Tabla~\ref{tab:adaptacion}, Figura~\ref{fig:adaptacion}).
+% fuente: docs/figs/sprint6/tabla_ab*.csv; docs/parcial/informe_parcial.pdf, Tabla 17.
+
+\begin{table}[htbp]
+\caption{IoU de agua en la validación peruana y en la prueba de 2023 por configuración}
+\label{tab:adaptacion}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Ylr@{}}
+\toprule
+Configuración & Validación & Prueba de 2023 [IC 95~\%] \\
+\midrule
+U-Net de origen (B1) & 0.836 ± 0.022 & 0.576 [0.467, 0.669] \\
+U-Net, igualación de histogramas (V1) & 0.912 ± 0.003 & 0.798 [0.704, 0.865] \\
+U-Net, FDA (V2) & 0.615 ± 0.112 & --- \\
+U-Net, AdaBN (V3) & 0.897 ± 0.016 & 0.731 [0.624, 0.812] \\
+U-Net, autoentrenamiento (V4) & 0.818 ± 0.110 & --- \\
+TerraMind de origen & 0.703 ± 0.091 & 0.626 [0.515, 0.714] \\
+TerraMind, FDA & 0.836 ± 0.001 & 0.708 [0.618, 0.779] \\
+TerraMind, igualación de histogramas & 0.844 ± 0.028 & 0.721 [0.609, 0.802] \\
+TerraMind, autoentrenamiento & 0.484 ± 0.027 & --- \\
+Prithvi de origen & 0.870 ± 0.001 & 0.740 [0.664, 0.796] \\
+Prithvi, igualación de histogramas & 0.860 ± 0.010 & --- \\
+U-Net entrenada en el Perú (R1) & 0.941 ± 0.002 & 0.828 [0.732, 0.895] \\
+TerraMind entrenado en el Perú (R1) & 0.927 ± 0.002 & 0.815 [0.718, 0.885] \\
+Prithvi entrenado en el Perú (R1) & 0.922 ± 0.001 & 0.824 [0.731, 0.890] \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia. «---»: configuración no congelada para la prueba.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_adaptacion_dev}
+\caption{Efecto de los métodos de adaptación en la validación peruana}
+\label{fig:adaptacion}
+\nota{Elaboración propia.}
+\end{figure}
+
+\subsection{Optimización de hiperparámetros (semana 8)}
+
+La tasa de aprendizaje se eligió con la validación de Sen1Floods11 para los modelos de origen y con
+la validación peruana para los modelos peruanos (Tabla~\ref{tab:lr}, Figura~\ref{fig:lr}).
+% fuente: docs/optimizacion_hiperparametros.md.
+
+\begin{table}[htbp]
+\caption{Tasa de aprendizaje elegida por modelo y esquema}
+\label{tab:lr}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Ylrlr@{}}
+\toprule
+Modelo & Origen & Validación de Sen1Floods11 & Perú & Validación peruana \\
+\midrule
+U-Net & 3 × 10\textsuperscript{−4} & 0.8315 ± 0.0015 & 1 × 10\textsuperscript{−4} & 0.9415 ± 0.0019 \\
+TerraMind v1-B & 5 × 10\textsuperscript{−5} & 0.8349 ± 0.0014 & 2 × 10\textsuperscript{−5} & 0.9265 ± 0.0025 \\
+Prithvi-EO-2.0 300M & 1 × 10\textsuperscript{−4} & 0.8315 ± 0.0047 & 1 × 10\textsuperscript{−4} & 0.9218 ± 0.0007 \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_barrido_lr}
+\caption{Barrido de la tasa de aprendizaje}
+\label{fig:lr}
+\nota{Elaboración propia.}
+\end{figure}
+
+\subsection{Evaluación única en las particiones de prueba (semana 9)}
+\label{sec:prueba}
+
+En la prueba de Sen1Floods11 no se detectó una diferencia entre los modelos: U-Net 0.833 ± 0.005,
+TerraMind 0.819 ± 0.014 y Prithvi 0.820 ± 0.012, con diferencias pareadas frente a la U-Net de
++0.013 [−0.022, 0.062] y +0.015 [−0.018, 0.051]. En el Perú, los modelos de origen perdieron
+desempeño: la caída fue de 0.257 en la U-Net, 0.192 en TerraMind y 0.080 en Prithvi. La caída de
+Prithvi fue menor que la de la U-Net en 0.177 [0.102, 0.253], y la de TerraMind, en 0.064
+[0.001, 0.120]. La Tabla~\ref{tab:prueba} reúne los resultados de la prueba peruana y la
+Figura~\ref{fig:brecha}, la brecha entre validación y prueba.
+% fuente: docs/phaseD_test.md; docs/parcial/informe_parcial.pdf, Tablas 18 y 19.
+
+\begin{table}[htbp]
+\caption{Resultados en la prueba de 2023 y en la prueba de 2017}
+\label{tab:prueba}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Yrrrrr@{}}
+\toprule
+Configuración & IoU 2023 & Precisión & \ingles{Recall} & Brecha cerrada & IoU 2017 \\
+\midrule
+U-Net de origen & 0.576 ± 0.037 & 0.596 & 0.946 & --- & 0.917 ± 0.020 \\
+U-Net, igualación de histogramas & 0.798 ± 0.005 & 0.952 & 0.832 & 88~\% & 0.854 ± 0.007 \\
+U-Net, AdaBN & 0.731 ± 0.013 & 0.795 & 0.901 & --- & 0.887 ± 0.013 \\
+TerraMind de origen & 0.626 ± 0.055 & 0.667 & 0.911 & --- & 0.934 ± 0.002 \\
+TerraMind, FDA & 0.708 ± 0.020 & 0.928 & 0.750 & 44~\% & 0.831 ± 0.006 \\
+TerraMind, igualación de histogramas & 0.721 ± 0.005 & 0.896 & 0.787 & --- & 0.866 ± 0.012 \\
+Prithvi de origen & 0.740 ± 0.014 & 0.798 & 0.911 & --- & 0.937 ± 0.006 \\
+U-Net entrenada en el Perú & 0.828 ± 0.002 & 0.966 & 0.853 & --- & 0.878 ± 0.006 \\
+TerraMind entrenado en el Perú & 0.815 ± 0.002 & 0.960 & 0.843 & --- & 0.892 ± 0.005 \\
+Prithvi entrenado en el Perú & 0.824 ± 0.007 & 0.965 & 0.849 & --- & 0.878 ± 0.001 \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia. Las etiquetas de 2017 conservan solo los píxeles en que el mapa de EMS y
+el MNDWI concuerdan, por lo que sus cifras pueden ser optimistas.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_dev_prueba}
+\caption{IoU de agua en la validación peruana y en la prueba de 2023}
+\label{fig:brecha}
+\nota{Elaboración propia.}
+\end{figure}
+
+La igualación de histogramas mejoró a la U-Net de origen en +0.222 [0.132, 0.309] y quedó por
+debajo de la U-Net entrenada en el Perú (−0.030 [−0.048, −0.013]). En la prueba de 2017 el signo
+se invirtió: la adaptación bajó el IoU en 0.063 [0.046, 0.083].
+
+\rotulo{Errores y calibración.} La franja de un píxel en el borde del agua reúne el 2.9~\% de los
+píxeles y entre el 58.6 y el 66.3~\% de los errores. Las temperaturas ajustadas fueron mayores
+que 1 (de 1.24 a 3.23), es decir, los modelos eran sobreconfiados. Con ensamble y temperatura, el
+ECE de la U-Net adaptada bajó de 1.96 a 0.60~\% sobre todos los píxeles de la prueba de 2023 y de
+16.88 a 12.81~\% cerca del borde. El AUROC de detección de errores estuvo entre 0.598 y 0.783; en
+el agua de bajo contraste y en los cuerpos pequeños quedó entre 0.41 y 0.56.
+% fuente: docs/phaseD_test.md; docs/calibration_dev.md.
+
+\subsection{Sistema}
+
+La aplicación web tiene seis pantallas y usa el ensamble de la U-Net entrenada en el Perú
+(Figura~\ref{fig:sistema}). En las comprobaciones preliminares, el mapa del sistema coincidió con
+el del programa de evaluación (IoU de 0.9999 en 49 recortes) y reprodujo las métricas de la prueba
+de 2023 (IoU 0.828, precisión 0.966 y \ingles{recall} 0.853). La medición de tiempo del protocolo
+no se ha ejecutado.
+% fuente: docs/parcial/informe_parcial.pdf, sección 8.1; docs/NEXT_STEPS.md (2026-12-17).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{incident_view_3d}
+\caption{Vista de un evento en la aplicación}
+\label{fig:sistema}
+\nota{Elaboración propia.}
+\end{figure}
+
+\subsection{Plan de mejora y búsqueda bayesiana (semanas 11 y 12)}
+\label{sec:m1}
+
+El plan de mejora propuso siete acciones a partir de los errores medidos. Se ejecutaron tres: la
+búsqueda bayesiana de hiperparámetros (M1), los índices de agua como canales (M4) y una rama
+convolucional a resolución completa (M2). La limpieza de etiquetas, un evento nuevo y los modelos
+alternativos no se ejecutaron.
+% fuente: docs/plan_mejora_sprint.md.
+
+En M1 se buscaron con Optuna (TPE y poda por mediana) la tasa de aprendizaje, el decaimiento de
+pesos y el tamaño de lote de la U-Net. De 20 pruebas, 6 terminaron y 13 se podaron
+(Figura~\ref{fig:m1}). La mejor configuración obtuvo 0.9395 ± 0.0017 con tres semillas, frente a
+0.9415 ± 0.0019 de la configuración vigente, y no se adoptó. El hallazgo útil fue otro: repetir
+una corrida con la misma configuración y la misma semilla cambió el IoU hasta en 0.0047. Esa cifra
+se usó como umbral en el resto de la etapa.
+% fuente: docs/m1_busqueda_bayesiana.md; docs/m1_hallazgos.md.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{m1_historia_busqueda}
+\caption{Historia de la búsqueda bayesiana de hiperparámetros}
+\label{fig:m1}
+\nota{Elaboración propia.}
+\end{figure}
+
+\subsection{Ablaciones con análisis por segmentos (semana 13)}
+\label{sec:sprint13}
+
+Se entrenaron 18 corridas en una misma configuración de cómputo: tres variantes y sus tres
+referencias, con tres semillas cada una. Los segmentos se definen con la etiqueta y la imagen
+(Figura~\ref{fig:segmentos}). En los modelos fundacionales, el decodificador termina a 1/4 de la
+resolución de entrada y la predicción se amplía por interpolación; la rama añade mapas aprendidos
+a resolución completa (Figura~\ref{fig:rama}).
+% fuente: docs/sprint13_ablacion_slicing.md, secciones 3 y 4.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_ejemplo_segmentos}
+\caption{Segmentos de evaluación en un recorte de la validación peruana}
+\label{fig:segmentos}
+\nota{Elaboración propia.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_resolucion_m2}
+\caption{Resolución del decodificador y rama a resolución completa}
+\label{fig:rama}
+\nota{Elaboración propia.}
+\end{figure}
+
+Los índices (M4) no mejoraron la U-Net: la diferencia fue de −0.0007 [−0.0045, +0.0020] y no se
+adoptó. La rama (M2) subió el IoU en +0.0172 [+0.0145, +0.0206] en TerraMind y en +0.0171
+[+0.0139, +0.0210] en Prithvi, por encima de los umbrales de 0.0047 y 0.0057, y se adoptó en los
+dos (Tabla~\ref{tab:deltas}).
+
+\begin{table}[htbp]
+\caption{Diferencia entre cada variante y su referencia en la validación peruana}
+\label{tab:deltas}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+\toprule
+Segmento & U-Net + índices (M4) & TerraMind + rama (M2) & Prithvi + rama (M2) \\
+\midrule
+Global & −0.0007 [−0.0045, +0.0020] & +0.0172 [+0.0145, +0.0206] & +0.0171 [+0.0139, +0.0210] \\
+Franja del borde (1 px) & −0.0044 [−0.0093, +0.0006] & +0.1073 [+0.0956, +0.1174] & +0.1124 [+0.0997, +0.1232] \\
+Cuerpos < 1 ha (\ingles{recall}) & +0.0027 [−0.0169, +0.0260] & +0.1966 [+0.1725, +0.2218] & +0.1944 [+0.1679, +0.2221] \\
+Bajo contraste & −0.0029 [−0.0303, +0.0168] & +0.0845 [+0.0654, +0.1061] & +0.0792 [+0.0571, +0.1066] \\
+Sin la franja del borde & −0.0001 [−0.0043, +0.0026] & +0.0006 [−0.0021, +0.0033] & −0.0019 [−0.0037, −0.0004] \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia. Intervalos de confianza al 95~\% por remuestreo de recortes
+(\num{2000} réplicas).}
+\end{table}
+% fuente: docs/figs/sprint13/m4_report.csv, m2_terramind_report.csv, m2_prithvi_report.csv.
+
+\subsection{Resultado final de la etapa de mejora (semana 14)}
+
+La Tabla~\ref{tab:final} es el resultado final. TerraMind v1-B con la rama es la mejor
+configuración en la validación peruana, con 0.9459 ± 0.0014, y supera a la U-Net de la misma
+tanda en +0.0070 [+0.0043, +0.0104]. Prithvi con la rama no se distingue de la U-Net
+(−0.0001 [−0.0030, +0.0023]). La mejora se concentra en la franja del borde y en los cuerpos
+menores de 1~ha; sin la franja del borde, los modelos quedan casi iguales
+(Figuras~\ref{fig:s14global} a~\ref{fig:s14unet}).
+% fuente: docs/entregable_semana14/figs/tabla_final.csv; docs/figs/sprint13/*_report.csv.
+
+\begin{table}[htbp]
+\caption{Resultado final en la validación peruana por configuración y segmento}
+\label{tab:final}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}Yrrrrr@{}}
+\toprule
+Configuración & Global & Borde (1 px) & < 1 ha (\ingles{recall}) & Bajo contraste & Sin el borde \\
+\midrule
+U-Net & 0.9389 ± 0.0007 & 0.7288 ± 0.0040 & 0.5628 ± 0.0247 & 0.5200 ± 0.0063 & 0.9708 ± 0.0009 \\
+U-Net + índices (M4) & 0.9383 ± 0.0019 & 0.7244 ± 0.0052 & 0.5654 ± 0.0211 & 0.5171 ± 0.0118 & 0.9708 ± 0.0016 \\
+TerraMind v1-B & 0.9287 ± 0.0006 & 0.6732 ± 0.0037 & 0.4812 ± 0.0146 & 0.4831 ± 0.0047 & 0.9700 ± 0.0009 \\
+\textbf{TerraMind + rama (M2)} & \textbf{0.9459 ± 0.0014} & \textbf{0.7805 ± 0.0042} & \textbf{0.6779 ± 0.0051} & \textbf{0.5675 ± 0.0155} & 0.9705 ± 0.0019 \\
+Prithvi-EO-2.0 & 0.9218 ± 0.0029 & 0.6328 ± 0.0124 & 0.4261 ± 0.0148 & 0.4492 ± 0.0073 & 0.9698 ± 0.0009 \\
+Prithvi + rama (M2) & 0.9389 ± 0.0006 & 0.7452 ± 0.0089 & 0.6205 ± 0.0792 & 0.5284 ± 0.0184 & 0.9679 ± 0.0003 \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia. Media ± desviación estándar de tres semillas. Ninguna de estas
+configuraciones se evaluó en las particiones de prueba.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_s14_global}
+\caption{IoU de agua global de las seis configuraciones finales}
+\label{fig:s14global}
+\nota{Elaboración propia.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_s14_segmentos}
+\caption{Resultado por segmento de las seis configuraciones finales}
+\label{fig:s14segmentos}
+\nota{Elaboración propia.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_s14_vs_unet}
+\caption{Diferencia de los modelos fundacionales frente a la U-Net}
+\label{fig:s14unet}
+\nota{Elaboración propia.}
+\end{figure}
+
+La calidad de las etiquetas limita la medición. En los recortes con etiqueta correcta, las
+configuraciones obtienen entre 0.934 y 0.951; en los ocho con etiqueta dudosa, entre 0.843 y 0.859
+(Figura~\ref{fig:s14etiquetas}). Esta comparación es descriptiva.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_s14_etiquetas}
+\caption{IoU de agua según la calidad de la etiqueta}
+\label{fig:s14etiquetas}
+\nota{Elaboración propia.}
+\end{figure}

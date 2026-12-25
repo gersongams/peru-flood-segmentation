@@ -1,0 +1,105 @@
+\seccionfrontal{ANEXOS}
+
+\section*{Anexo 1. Matriz de consistencia}
+\addcontentsline{toc}{section}{Anexo 1. Matriz de consistencia}
+
+\begin{landscape}
+\scriptsize
+\begin{longtable}{@{}L{2.6cm}L{4.0cm}L{4.0cm}L{4.6cm}L{3.6cm}L{3.6cm}@{}}
+\toprule
+Problema de estudio & Problemas & Objetivos & Hipótesis & Variables y dimensiones & Diseño
+metodológico \\
+\midrule
+\endhead
+Mapeo de la extensión del agua con imágenes Sentinel-2 en la costa norte del Perú, con modelos
+entrenados fuera de la región &
+\textbf{General.} ¿De qué manera se puede desarrollar un sistema de análisis satelital de
+inundaciones para el Perú, basado en modelos de segmentación profunda, que genere mapas de la
+extensión del agua y de su incertidumbre a partir de imágenes Sentinel-2? &
+\textbf{General.} Desarrollar un sistema de análisis satelital de inundaciones para el Perú,
+basado en modelos de segmentación profunda, que genere mapas de la extensión del agua y de su
+incertidumbre a partir de imágenes Sentinel-2. &
+\textbf{General.} Los modelos fundacionales pierden menos desempeño que la U-Net al pasar de
+Sen1Floods11 al Perú. La adaptación y la calibración mejoran en parte la confiabilidad de los
+mapas. El sistema cumple sus requisitos en un tiempo adecuado. &
+\textbf{Independiente.} Modelo de segmentación, estrategia de entrenamiento o adaptación y
+configuración del sistema. &
+Enfoque cuantitativo; investigación aplicada; nivel explicativo; diseño experimental con
+comparaciones pareadas. \\
+\addlinespace
+ & PE1. ¿Qué modelo y qué esquema de entrenamiento ofrecen el mejor desempeño en Sen1Floods11 y
+en el Perú? & OE1. Comparar el IoU de agua de los tres modelos, con tres esquemas de
+entrenamiento, para seleccionar el modelo del sistema. & HE1. En Sen1Floods11 no se detecta una
+diferencia significativa; en el Perú, la caída de los modelos fundacionales es menor que la de la
+U-Net. & \textbf{Dependiente.} Calidad del mapeo: IoU de agua, precisión, \ingles{recall}; caída
+de IoU. & Sen1Floods11 (particiones oficiales) y conjunto peruano (\num{1291} recortes de 2023 y
+204 de 2017); tres semillas. \\
+\addlinespace
+ & PE2. ¿En qué medida la adaptación sin datos etiquetados del Perú reduce la pérdida de
+desempeño, y está calibrada la incertidumbre? & OE2. Determinar en qué medida la adaptación y la
+calibración mejoran la confiabilidad de los mapas, e identificar dónde se concentran los errores.
+& HE2. Los errores se concentran en pocas condiciones. La adaptación aumenta el IoU sin llegar al
+modelo entrenado en el Perú. La temperatura y los ensambles reducen el ECE. & ECE (\%); AUROC;
+proporción de errores por condición y por segmento. & Diferencias pareadas con intervalos al
+95~\% por remuestreo; prueba evaluada una sola vez. \\
+\addlinespace
+ & PE3. ¿En qué medida el sistema cumple los requisitos funcionales y el tiempo de procesamiento?
+& OE3. Implementar el sistema como aplicación web y evaluar requisitos y tiempo por escena. &
+HE3. El sistema cumple el 100~\% de los requisitos RF1 a RF7 y procesa una escena en 15 minutos o
+menos. & Requisitos cumplidos (\%); tiempo por escena (min). & Evaluación técnica: seis teselas,
+tres repeticiones. \\
+\bottomrule
+\end{longtable}
+\end{landscape}
+
+\section*{Anexo 2. Evidencia complementaria}
+\addcontentsline{toc}{section}{Anexo 2. Evidencia complementaria}
+
+\apartado{Avance por semana}
+
+\begin{cuadro}[htbp]
+\caption{Entregables por semana y rama del repositorio}
+\label{cua:semanas}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{1.3cm}L{5.2cm}Y@{}}
+\toprule
+Semana & Entregable & Rama \\
+\midrule
+4 & Análisis exploratorio & \codigo{avance-sem4-eda} \\
+5 & Ingeniería de atributos & \codigo{avance-sem5-feature-engineering} \\
+6 & Línea base y adaptación & \codigo{avance-sem6-sprint} \\
+7 & Matriz de consistencia & \codigo{avance-matriz-consistencia} \\
+8 & Optimización de hiperparámetros & \codigo{avance-sem8-hiperparametros} \\
+9 & Informe parcial & \codigo{avance-sem9-informe-parcial} \\
+11 & Plan de mejora & \codigo{avance-sem11-mejora-del-modelo} \\
+12 & Búsqueda bayesiana (M1) & \codigo{avance-sem12-busqueda-bayesiana} \\
+13 & Ablaciones y análisis por segmentos & \codigo{avance-sem13-ablacion-slicing} \\
+14 & Cuaderno final, tarjetas de modelo y de datos & \codigo{entregable-semana-14} \\
+15 & Informe final y presentación & \codigo{entregable-sem-15-final} \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia a partir del historial del repositorio.}
+\end{cuadro}
+
+\apartado{Diccionario de datos}
+
+Cada recorte es un archivo GeoTIFF de 512 × 512 píxeles con 13 bandas Sentinel-2 de nivel 1C en
+números digitales (reflectancia × \num{10000}), a 10~m, en UTM zona 17 sur. La etiqueta es un
+ráster del mismo tamaño con los valores 1 (agua), 0 (no agua) y −1 (ignorado).
+
+\apartado{Tarjetas de modelo y de datos}
+
+La tarjeta de modelo describe la U-Net entrenada en el Perú, que usa el sistema, y TerraMind v1-B
+con la rama, que es candidata y no está desplegada: su calibración y su tiempo por tesela no se
+han medido. La tarjeta de datos recoge el origen, las particiones, las reglas de uso y los sesgos
+del conjunto peruano. Ambas están en \ruta{docs/entregable_semana14/}.
+
+\apartado{Reproducibilidad y costo}
+
+El código, las configuraciones y el registro de corridas están en
+\url{https://github.com/gersongams/peru-flood-segmentation}. Se usaron Python 3.12,
+PyTorch 2.14.0, Lightning 2.6.6, TerraTorch 1.2.13 y TorchGeo 0.9.0. Las figuras del resultado
+final se regeneran con \ruta{scripts/figures/fig_informe_final.py}. El costo de GPU alquilada fue
+de 34.11 USD hasta el informe parcial, 5.41 USD en la búsqueda bayesiana y unos 22 USD en las
+ablaciones de la semana 13.
+% fuente: docs/parcial/informe_parcial.pdf, sección 5.2; docs/m1_hallazgos.md; docs/sprint13_ablacion_slicing.md, sección 4.2.

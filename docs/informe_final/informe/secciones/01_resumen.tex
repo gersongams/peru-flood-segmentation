@@ -1,0 +1,57 @@
+% Resumen y Abstract. En pasado; como máximo 250 palabras cada uno.
+
+\seccionfrontal{Resumen}
+
+En la costa norte del Perú, la extensión de las inundaciones de 2017 y de 2023 se cartografió de
+forma experta y después de cada evento. Esta investigación tuvo como objetivo desarrollar un
+sistema de análisis satelital que genere mapas de la extensión del agua y de su incertidumbre a
+partir de imágenes Sentinel-2. El diseño fue experimental. Se compararon una U-Net y dos modelos
+fundacionales geoespaciales, TerraMind v1-B y Prithvi-EO-2.0 300M, con tres esquemas de
+entrenamiento y tres semillas, en Sen1Floods11 y en un conjunto peruano de \num{1495} recortes
+construido a partir de mapas de UNOSAT y de Copernicus EMS, sin etiquetado manual. Las
+configuraciones se congelaron antes de una única evaluación en prueba.
+% fuente: docs/entregable_semana14/data_card.md, secciones 3 y 4 (1291 + 204 recortes).
+En Sen1Floods11 no se detectó una diferencia de IoU de agua entre los modelos. Aplicados al Perú
+sin adaptar, obtuvieron entre 0.576 y 0.740 en la prueba de 2023. La igualación de histogramas en
+el entrenamiento elevó la U-Net a 0.798, frente a 0.828 con datos etiquetados del Perú, aunque el
+orden se invirtió frente a la referencia de 2017. El escalado de temperatura y los ensambles
+redujeron el error de calibración.
+% fuente: docs/parcial/informe_parcial.pdf, Tablas 17 y 18 (outputs/phaseD/test/peru-test_groups.csv).
+En la etapa de mejora, una rama convolucional a resolución completa aumentó en 0.017 el IoU de
+validación de los dos modelos fundacionales; TerraMind con la rama alcanzó 0.946 y superó a la
+U-Net (0.939). La búsqueda bayesiana de hiperparámetros y los índices de agua como canales de
+entrada no mejoraron la U-Net.
+% fuente: docs/sprint13_ablacion_slicing.md, sección 4.4; docs/m1_busqueda_bayesiana.md, sección 5.3.
+El sistema se implementó como una aplicación web que procesa teselas completas; la medición formal
+de sus requisitos y de su tiempo quedó pendiente. Se concluye que, con datos etiquetados locales,
+los tres modelos quedan próximos, y que los resultados por segmento atribuyen a la resolución de
+salida la ventaja que la U-Net tenía en la validación.
+
+\rotulo{Palabras clave:} inundaciones, Sentinel-2, segmentación semántica, modelos fundacionales
+geoespaciales, adaptación de dominio, calibración.
+
+\seccionfrontal{Abstract}
+
+\begin{hyphenrules}{english}
+On the northern coast of Peru, the extent of the 2017 and 2023 floods was mapped by experts after
+each event. This research aimed to develop a satellite analysis system that produces maps of water
+extent and of its uncertainty from Sentinel-2 imagery. The design was experimental. A U-Net and two
+geospatial foundation models, TerraMind v1-B and Prithvi-EO-2.0 300M, were compared under three
+training schemes and three seeds, on Sen1Floods11 and on a Peruvian dataset of \num{1495} chips
+built from UNOSAT and Copernicus EMS maps, with no manual labelling. The configurations were frozen
+before a single test evaluation. On Sen1Floods11, no difference in water IoU was detected between
+the models. Applied to Peru without adaptation, they reached between 0.576 and 0.740 on the 2023
+test set. Histogram matching at training time raised the U-Net to 0.798, against 0.828 with
+labelled Peruvian data, although the order reversed against the 2017 reference. Temperature scaling
+and ensembles reduced the calibration error. In the improvement stage, a full-resolution
+convolutional branch increased the validation IoU of both foundation models by 0.017; TerraMind
+with the branch reached 0.946 and outperformed the U-Net (0.939). Bayesian hyperparameter search
+and water indices as input channels did not improve the U-Net. The system was implemented as a web
+application that processes full tiles; the formal measurement of its requirements and of its
+processing time remained pending. It is concluded that, with local labelled data, the three models
+are close, and that the per-slice results attribute the advantage the U-Net had on the validation
+set to its output resolution.
+
+\rotulo{Keywords:} floods, Sentinel-2, semantic segmentation, geospatial foundation models, domain
+adaptation, calibration.
+\end{hyphenrules}

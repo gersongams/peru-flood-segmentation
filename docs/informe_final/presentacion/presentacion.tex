@@ -1,0 +1,174 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{booktabs,graphicx}
+\graphicspath{{../informe/figuras/}}
+\usetheme{default}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\title{Sistema de análisis satelital de inundaciones basado en modelos de segmentación profunda para el mapeo de áreas inundadas en el Perú}
+\subtitle{Informe final --- Proyecto de Investigación II (MIA-403)}
+\author{Gerson Andre Garrido Mansilla \and Renzo Elvis Cerron Tome}
+\institute{Universidad Nacional de Ingeniería --- Maestría en Ciencias con mención en Inteligencia Artificial}
+\date{Diciembre de 2026}
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+
+\begin{frame}{Problema}
+\begin{itemize}
+\item Niño Costero 2017 y ciclón Yaku 2023: inundaciones recurrentes en la costa norte.
+\item Los mapas de agua son expertos y se publican después del evento.
+\item Los modelos entrenados en otras regiones marcan como agua parte del desierto: IoU de 0.576 a 0.740 en la prueba peruana de 2023, frente a 0.82--0.83 en Sen1Floods11.
+\item \textbf{Problema general:} ¿cómo desarrollar un sistema que mapee el agua y su incertidumbre con Sentinel-2 en el Perú?
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Objetivos e hipótesis}
+\begin{itemize}
+\item \textbf{OE1.} Comparar TerraMind v1-B, Prithvi-EO-2.0 300M y U-Net para elegir el modelo del sistema.
+\item \textbf{OE2.} Medir cuánto ayudan la adaptación de dominio y la calibración; ubicar los errores.
+\item \textbf{OE3.} Implementar la aplicación web y evaluar requisitos y tiempo.
+\item Hipótesis fijadas antes de los resultados (11, 14 y 16 de octubre de 2026).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Datos}
+\begin{columns}
+\column{0.5\textwidth}
+\begin{itemize}
+\item Sen1Floods11: particiones oficiales (252 / 89 / 90).
+\item Conjunto peruano propio, sin etiquetado manual: 1291 recortes de 2023 (UNOSAT) y 204 de 2017 (Copernicus EMS).
+\item Partición por bloques espaciales; pruebas evaluadas una sola vez.
+\end{itemize}
+\column{0.5\textwidth}
+\includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{fig_area_estudio}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Semanas 4 a 8: datos, atributos, adaptación e hiperparámetros}
+\begin{columns}
+\column{0.48\textwidth}
+\begin{itemize}
+\item El suelo seco peruano es más brillante: cambio de dominio.
+\item Los índices de agua no mejoran sobre las 13 bandas.
+\item U-Net de origen en validación: 0.836 ± 0.022.
+\item Con igualación de histogramas: 0.912 ± 0.003.
+\item FDA: 0.615 ± 0.112.
+\end{itemize}
+\column{0.52\textwidth}
+\includegraphics[width=\textwidth]{fig_adaptacion_dev}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Semana 9: evaluación única en prueba}
+\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+Configuración & IoU 2023 & Precisión & \textit{Recall} \\
+\midrule
+U-Net de origen & 0.576 ± 0.037 & 0.596 & 0.946 \\
+U-Net, igualación de histogramas & 0.798 ± 0.005 & 0.952 & 0.832 \\
+Prithvi de origen & 0.740 ± 0.014 & 0.798 & 0.911 \\
+U-Net entrenada en el Perú & 0.828 ± 0.002 & 0.966 & 0.853 \\
+TerraMind entrenado en el Perú & 0.815 ± 0.002 & 0.960 & 0.843 \\
+Prithvi entrenado en el Perú & 0.824 ± 0.007 & 0.965 & 0.849 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\begin{itemize}
+\item Sen1Floods11: no se detectó una diferencia entre modelos.
+\item La adaptación mejora +0.222 [0.132, 0.309] en 2023, pero baja el IoU frente a la referencia de 2017.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Errores y calibración}
+\begin{itemize}
+\item La franja de 1 px del borde del agua: 2.9 \% de los píxeles y del 58.6 al 66.3 \% de los errores.
+\item Modelos sobreconfiados: temperaturas de 1.24 a 3.23.
+\item ECE de la U-Net adaptada: de 1.96 a 0.60 \% (todos los píxeles, prueba de 2023).
+\item La incertidumbre no señala los errores en agua de bajo contraste ni en cuerpos pequeños (AUROC de 0.41 a 0.56).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Semanas 11 y 12: plan de mejora y búsqueda bayesiana (M1)}
+\begin{columns}
+\column{0.5\textwidth}
+\begin{itemize}
+\item Optuna (TPE y poda): 20 pruebas, 6 terminadas.
+\item Mejor candidata: 0.9395 ± 0.0017 frente a 0.9415 ± 0.0019. No se adopta.
+\item Repetir una misma corrida cambia el IoU hasta en 0.0047: umbral de la etapa.
+\end{itemize}
+\column{0.5\textwidth}
+\includegraphics[width=\textwidth]{m1_historia_busqueda}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Semana 13: ablaciones con análisis por segmentos}
+\begin{columns}
+\column{0.5\textwidth}
+\begin{itemize}
+\item M4, índices como canales en la U-Net: −0.0007 [−0.0045, +0.0020]. No se adopta.
+\item M2, rama a resolución completa: +0.0172 en TerraMind y +0.0171 en Prithvi. Se adopta.
+\item La mejora está en el borde (+0.11) y en cuerpos < 1 ha (+0.19 de \textit{recall}).
+\end{itemize}
+\column{0.5\textwidth}
+\includegraphics[width=\textwidth]{fig_resolucion_m2}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Semana 14: resultado final (validación peruana)}
+\scriptsize
+\begin{tabular}{lrrrr}
+\toprule
+Configuración & Global & Borde (1 px) & < 1 ha (\textit{recall}) & Bajo contraste \\
+\midrule
+U-Net & 0.9389 ± 0.0007 & 0.7288 ± 0.0040 & 0.5628 ± 0.0247 & 0.5200 ± 0.0063 \\
+U-Net + índices (M4) & 0.9383 ± 0.0019 & 0.7244 ± 0.0052 & 0.5654 ± 0.0211 & 0.5171 ± 0.0118 \\
+TerraMind v1-B & 0.9287 ± 0.0006 & 0.6732 ± 0.0037 & 0.4812 ± 0.0146 & 0.4831 ± 0.0047 \\
+\textbf{TerraMind + rama (M2)} & \textbf{0.9459 ± 0.0014} & \textbf{0.7805 ± 0.0042} & \textbf{0.6779 ± 0.0051} & \textbf{0.5675 ± 0.0155} \\
+Prithvi-EO-2.0 & 0.9218 ± 0.0029 & 0.6328 ± 0.0124 & 0.4261 ± 0.0148 & 0.4492 ± 0.0073 \\
+Prithvi + rama (M2) & 0.9389 ± 0.0006 & 0.7452 ± 0.0089 & 0.6205 ± 0.0792 & 0.5284 ± 0.0184 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\begin{itemize}
+\item TerraMind + rama supera a la U-Net en +0.0070 [+0.0043, +0.0104].
+\item Cifras de validación: esta configuración no se evaluó en prueba.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Resultado final por segmento}
+\centering
+\includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{fig_s14_segmentos}
+\end{frame}
+
+\begin{frame}{Sistema}
+\begin{columns}
+\column{0.45\textwidth}
+\begin{itemize}
+\item Aplicación web de seis pantallas, con el ensamble de la U-Net entrenada en el Perú.
+\item Reproduce las métricas de la prueba de 2023 (IoU 0.828).
+\item La medición de tiempo del protocolo está pendiente.
+\end{itemize}
+\column{0.55\textwidth}
+\includegraphics[width=\textwidth]{incident_view_3d}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Contrastación de hipótesis}
+\begin{itemize}
+\item \textbf{HE1.} Se sostiene: sin diferencia detectada en Sen1Floods11; Prithvi cae menos que la U-Net en el Perú (0.177 [0.102, 0.253]).
+\item \textbf{HE2.} Se sostiene en parte: la adaptación ayuda en 2023 y no en 2017; la calibración reduce el ECE.
+\item \textbf{HE3.} Pendiente: el tiempo por tesela no se ha medido.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusiones y recomendaciones}
+\begin{enumerate}
+\item Con datos del Perú, los tres modelos quedan entre 0.815 y 0.828 en la prueba de 2023; se eligió la U-Net.
+\item La adaptación recupera el 88 \% de la brecha en 2023, pero no se sostiene en 2017.
+\item La rama a resolución completa sube 0.017 el IoU de los modelos fundacionales; TerraMind + rama es la mejor configuración en validación (0.9459 ± 0.0014).
+\end{enumerate}
+\textbf{Pendiente:} medir el tiempo del sistema, correr el control con la rama sola y ampliar los datos a otro evento.
+\end{frame}
+\end{document}

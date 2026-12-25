@@ -1,0 +1,664 @@
+% CAPÍTULO I. PROTOCOLO DE LA INVESTIGACIÓN
+% Base: docs/parcial/informe_parcial.pdf (Parte I, capítulos I a IV, y Parte II, secciones 6 y 7),
+% reordenado según la plantilla de tesis de investigación. Las cifras conservan su fuente original.
+
+\capitulo{PROTOCOLO DE LA INVESTIGACIÓN}
+
+\section{Identificación y descripción del problema de estudio}
+
+En la costa norte del Perú, las lluvias intensas asociadas al calentamiento anómalo del mar
+producen inundaciones recurrentes de gran magnitud. Para el Niño Costero de 2017, el Instituto
+Nacional de Defensa Civil (INDECI) informó, con datos procesados al 4 de julio de ese año, un
+total nacional de \num{285453} damnificados, \num{1454051} afectados y 138 fallecidos
+\citep[p.~13]{indeci_compendio_2017}, y las pérdidas se estimaron en US\$~3.1 mil millones
+\citep[Tabla~1]{french_rootcauses_2020}.
+% fuente: docs/parcial/informe_parcial.pdf, sección 1.1 (INDECI 2017, p. 13; French et al. 2020, Tabla 1).
+En marzo de 2023, cuando el Índice Costero El Niño correspondió a la categoría cálida moderada
+\citep[Tabla~2, p.~10 del PDF]{enfen_informe_2023}, el INDECI atribuyó al episodio asociado al
+ciclón Yaku, entre el 4 y el 20 de marzo, \num{107780} damnificados y 44 fallecidos en ocho
+departamentos, entre ellos Lambayeque y Piura \citep[Tabla~6, p.~86]{indeci_compendio_2024}.
+% fuente: docs/parcial/informe_parcial.pdf, sección 1.1 (ENFEN 2023, Tabla 2; INDECI 2024, Tabla 6, p. 86).
+
+Durante esas emergencias, la extensión del agua se cartografió de forma experta y después del
+evento. Para el ciclón Yaku, el Centro de Satélites de las Naciones Unidas (UNOSAT) delimitó sobre
+imágenes Sentinel-2 una inundación de 985.9~km² al 22 de marzo de 2023, y advirtió que era un
+producto preliminar, no validado en campo \citep{unosat_lambayequepiura22mar_2023}. Para el Niño
+Costero de 2017, el servicio Copernicus de gestión de emergencias (EMS) elaboró delimitaciones
+sobre imágenes de radar \citep{copernicus_emsr199_2017}.
+% fuente: docs/parcial/informe_parcial.pdf, sección 1.1 (UNOSAT 2023, 985.9 km²).
+
+El diagnóstico distingue tres niveles.
+
+\begin{itemize}
+\item \rotulo{Síntomas.} Los mapas de la extensión del agua dependen del trabajo de especialistas
+y se publican después del evento, como productos preliminares. Los modelos automáticos
+disponibles se entrenaron con datos de otras regiones: aplicados a la costa peruana sin ningún
+ajuste, marcan como agua parte del desierto, y en la partición de prueba peruana de 2023 obtienen
+un IoU de agua de entre 0.576 y 0.740, frente a 0.82--0.83 en su conjunto de origen
+(Sección~\ref{sec:prueba}).
+% fuente: docs/parcial/informe_parcial.pdf, Tablas 18 y 19.
+\item \rotulo{Causas.} En las fuentes consultadas no se identificó un conjunto público de imágenes
+ópticas peruanas con etiquetas de inundación. El suelo seco de la costa árida es mucho más
+brillante que el de los conjuntos internacionales, lo que produce un cambio de dominio. Además,
+las probabilidades que entregan los modelos no siempre corresponden a su frecuencia de acierto.
+\item \rotulo{Consecuencias.} Un mapa automático que sobreestima el agua, sin una medida confiable
+de su incertidumbre, tiene poco valor como insumo para estimar la extensión de una inundación
+poco después del paso del satélite.
+\end{itemize}
+
+El problema de estudio es cómo integrar y evaluar modelos de segmentación profunda en un sistema
+que mapee el agua con imágenes Sentinel-2 en el Perú, dado que esos modelos pueden perder
+desempeño y calibración cuando se aplican fuera de los datos con que se entrenaron. Su
+delimitación es la siguiente.
+
+\begin{itemize}
+\item \rotulo{Objeto de estudio.} Un sistema de análisis satelital basado en tres modelos:
+TerraMind v1-B y Prithvi-EO-2.0 300M, que son modelos fundacionales geoespaciales, y una U-Net
+como referencia convolucional.
+\item \rotulo{Unidad de análisis.} El recorte de 512 × 512 píxeles de una imagen Sentinel-2
+(5.12 × 5.12~km a 10~m).
+\item \rotulo{Contexto.} Costa norte del Perú: Lambayeque y Piura en 2023, y bajo Piura y Sechura
+en 2017. El dominio de origen es el conjunto global Sen1Floods11 \citep{bonafilia_sen1floods11_2020}.
+\item \rotulo{Periodo.} Imágenes Sentinel-2 del 22 de marzo y del 1 de abril de 2023 (ciclón Yaku)
+y del 7 de abril de 2017 (Niño Costero).
+\end{itemize}
+
+\apartado{Brecha de conocimiento}
+
+Los antecedentes se revisan en la Sección~\ref{sec:antecedentes}. En las fuentes consultadas no se
+identificaron estudios que evalúen y adapten modelos fundacionales geoespaciales con imágenes
+Sentinel-2 de la costa árida peruana sin datos etiquetados locales para el entrenamiento, ni que
+midan la calibración de modelos ópticos de inundación bajo cambio de dominio. Como la búsqueda no
+es una revisión sistemática, no se afirma que tales estudios no existan.
+
+\apartado{Justificación}
+
+\rotulo{Teórica.} Se compara cuánto cambia el IoU de agua de los modelos fundacionales y de la
+U-Net al pasar de Sen1Floods11 a la costa desértica peruana. Esa comparación permite examinar si
+el preentrenamiento geoespacial se traduce en una menor pérdida de desempeño en una región que los
+modelos no vieron, y si sus probabilidades siguen correspondiendo a su frecuencia de acierto.
+
+\rotulo{Práctica.} Ante una inundación nueva hay imágenes satelitales, pero no etiquetas locales
+para ajustar un modelo. Un sistema que obtenga la imagen Sentinel-2, aplique un modelo y muestre
+el mapa del agua junto con su incertidumbre permitiría estimar la extensión de la inundación poco
+después del paso del satélite. La utilidad para las entidades de gestión del riesgo deberá
+examinarse después con usuarios; esta investigación no la evalúa.
+
+\rotulo{Metodológica.} Se construye un conjunto de datos peruano a partir de mapas expertos, sin
+etiquetado manual, con particiones espaciales que evalúan en zonas distintas de las de
+entrenamiento. Cada configuración se ejecuta con tres semillas y se congela antes de una única
+evaluación en prueba, y las diferencias entre métodos se acompañan de intervalos de confianza por
+remuestreo. El procedimiento queda documentado y puede repetirse con otros modelos.
+
+\apartado{Alcance}
+
+\rotulo{Temático.} El estudio cubre la detección de la extensión del agua (segmentación binaria:
+agua y no agua) en imágenes ópticas Sentinel-2 de nivel 1C, con tres modelos, tres esquemas de
+entrenamiento y métodos de adaptación de dominio no supervisada, y su integración en una
+aplicación web. La evaluación del sistema es técnica: requisitos funcionales y tiempo de
+procesamiento. Quedan fuera el pronóstico de inundaciones, las imágenes de radar, los mapas de
+susceptibilidad o de riesgo y las pruebas con usuarios finales. Los modelos detectan el agua
+visible en la fecha de la imagen, incluida el agua permanente; por sí solos no distinguen el agua
+causada por la inundación.
+
+\rotulo{Espacial.} Los departamentos de Lambayeque y Piura. Los resultados no se extienden a la
+sierra ni a la Amazonía, de las que no hay datos de entrenamiento.
+
+\rotulo{Temporal.} Dos eventos: el ciclón Yaku (marzo y abril de 2023) y el Niño Costero (abril de
+2017). El trabajo experimental se realizó entre octubre y diciembre de 2026.
+
+\rotulo{Supuestos y restricciones.} Las etiquetas peruanas provienen de productos expertos
+preliminares (UNOSAT) o delimitados sobre radar días antes de la imagen óptica (Copernicus EMS), y
+contienen errores que afectan a las métricas. Las imágenes ópticas no observan el suelo bajo las
+nubes; esos píxeles se excluyen. Se usan tres semillas por configuración, por el costo de cómputo.
+El sistema es un prototipo de investigación: no se evalúa su operación continua.
+
+\subsection{Formulación del problema general}
+
+¿De qué manera se puede desarrollar un sistema de análisis satelital de inundaciones para el Perú,
+basado en modelos de segmentación profunda, que genere mapas de la extensión del agua y de su
+incertidumbre a partir de imágenes Sentinel-2, aun cuando no se dispone de datos etiquetados del
+Perú para entrenar los modelos?
+
+\subsection{Formulación de los problemas específicos}
+
+\begin{enumerate}[label=PE\arabic*.,leftmargin=2.6em]
+\item ¿Qué modelo de segmentación (TerraMind, Prithvi o U-Net) y qué esquema de entrenamiento
+ofrecen el mejor desempeño en Sen1Floods11 y en el Perú?
+\item ¿En qué medida la adaptación de dominio sin datos etiquetados del Perú reduce la pérdida de
+desempeño de los modelos, y está calibrada la incertidumbre que mostrará el sistema?
+\item ¿En qué medida el sistema implementado cumple los requisitos funcionales y el tiempo de
+procesamiento necesarios para usarlo después de un evento de inundación?
+\end{enumerate}
+
+\section{Objetivos}
+
+El fin de la investigación es el sistema. La comparación de modelos es el primer paso y no un fin
+en sí misma: sirve para elegir, con evidencia, el modelo que usará la aplicación. Los objetivos
+responden uno a uno a los problemas formulados.
+
+\subsection{Formulación del objetivo general}
+
+Desarrollar un sistema de análisis satelital de inundaciones para el Perú, basado en modelos de
+segmentación profunda, que genere mapas de la extensión del agua y de su incertidumbre a partir de
+imágenes Sentinel-2.
+
+\subsection{Formulación de los objetivos específicos}
+
+\begin{enumerate}[label=OE\arabic*.,leftmargin=2.6em]
+\item Comparar el IoU de agua de TerraMind v1-B, Prithvi-EO-2.0 300M y U-Net en Sen1Floods11 y en
+los eventos peruanos de 2023 y 2017, con tres esquemas de entrenamiento, para seleccionar el
+modelo del sistema.
+\item Determinar en qué medida la adaptación de dominio no supervisada y la calibración de la
+incertidumbre mejoran la confiabilidad de los mapas en el Perú, e identificar las condiciones en
+las que se concentran los errores.
+\item Implementar el sistema como una aplicación web y evaluar si cumple los requisitos
+funcionales y el tiempo de procesamiento por escena Sentinel-2.
+\end{enumerate}
+
+El Cuadro~\ref{cua:objetivos} indica con qué actividades y con qué evidencia se verifica cada
+objetivo específico, y su estado al cierre de este informe.
+
+\begin{cuadro}[htbp]
+\caption{Actividades, evidencia y estado de cada objetivo específico}
+\label{cua:objetivos}
+\begin{tabularx}{\textwidth}{@{}L{1.1cm}L{4.6cm}L{4.4cm}Y@{}}
+\toprule
+Objetivo & Actividades & Evidencia de cumplimiento & Estado al cierre \\
+\midrule
+OE1 & Entrenar los tres modelos con tres esquemas y tres semillas; evaluar una sola vez en las
+particiones de prueba; mejorar los modelos a partir de sus errores & Tablas de IoU con diferencias
+pareadas e intervalos de confianza al 95~\% & Cumplido. La etapa de mejora añadió una
+configuración nueva, evaluada solo en la validación \\
+\addlinespace
+OE2 & Aplicar los métodos de adaptación; ajustar la temperatura y formar ensambles; analizar los
+errores por condición y por segmento & Diferencia de IoU entre el modelo adaptado y el modelo sin
+adaptar; ECE; AUROC; proporción de errores por condición & Cumplido, salvo la cuantificación del
+optimismo de las etiquetas de 2017 \\
+\addlinespace
+OE3 & Implementar la aplicación; probar los requisitos RF1 a RF7; medir el tiempo en seis teselas
+con tres repeticiones & Lista de verificación de requisitos; mediana del tiempo por tesela &
+Parcial: sistema implementado y comprobaciones preliminares; medición formal pendiente \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia. Fecha de corte: 18 de diciembre de 2026.}
+\end{cuadro}
+% fuente: docs/parcial/informe_parcial.pdf, Tabla 3; docs/NEXT_STEPS.md (2026-12-17) para el estado.
+
+\section{Hipótesis y variables}
+
+Las hipótesis primera y segunda se formularon el 11 de octubre de 2026, antes de obtener
+resultados; la parte de la segunda referida a la adaptación se precisó el 14 de octubre, antes de
+cualquier evaluación en prueba. La tercera se fijó el 16 de octubre, antes de implementar el
+sistema. No se han reformulado para ajustarlas a los resultados.
+% fuente: docs/parcial/informe_parcial.pdf, sección 3.3; docs/METHODS_NOTES.md, 2026-10-14 y 2026-10-16.
+
+\subsection{Formulación de la hipótesis general}
+
+Los modelos fundacionales geoespaciales pierden menos desempeño que la U-Net al pasar de
+Sen1Floods11 al Perú. La adaptación de dominio y la calibración mejoran en parte la confiabilidad
+de los mapas. El sistema cumple sus requisitos en un tiempo adecuado para la respuesta después de
+un evento.
+
+\subsection{Formulación de las hipótesis específicas}
+
+\begin{enumerate}[label=HE\arabic*.,leftmargin=2.6em]
+\item En Sen1Floods11 no se detecta una diferencia significativa de IoU de agua entre los modelos
+fundacionales y la U-Net. En el Perú, la caída de IoU de los modelos fundacionales es menor que la
+de la U-Net.
+\item Los errores se concentran en pocas condiciones (bordes de nubes, vegetación inundada,
+terreno desértico o costero). La adaptación aumenta el IoU de agua sin llegar al modelo entrenado
+en el Perú. El escalado de temperatura y los ensambles reducen el ECE, y la incertidumbre permite
+detectar errores.
+\item El sistema cumple el 100~\% de los requisitos funcionales RF1 a RF7 y procesa una escena
+Sentinel-2 completa en 15 minutos o menos, incluida la descarga.
+\end{enumerate}
+
+\subsection{Variables}
+
+La variable independiente es el modelo de segmentación, con su estrategia de entrenamiento o de
+adaptación y la configuración del sistema. La variable dependiente es la calidad del mapeo de
+inundaciones. La Tabla~\ref{tab:variables} detalla sus dimensiones e indicadores. Se consideran
+variables intervinientes el evento (2023 o 2017), la calidad de las etiquetas y la cobertura de
+nubes.
+
+\begin{table}[htbp]
+\caption{Variables, dimensiones e indicadores}
+\label{tab:variables}
+\begin{tabularx}{\textwidth}{@{}L{2.4cm}L{4.3cm}Y@{}}
+\toprule
+Variable & Dimensión & Indicadores \\
+\midrule
+Independiente & Arquitectura & U-Net (ResNet-34), TerraMind v1-B, Prithvi-EO-2.0 300M \\
+ & Esquema de entrenamiento & Sen1Floods11; Perú; Sen1Floods11 y ajuste fino en el Perú \\
+ & Método de adaptación & Ninguno; igualación de histogramas; FDA; AdaBN; autoentrenamiento \\
+ & Tratamiento de la incertidumbre & Sin calibrar; escalado de temperatura; ensamble de tres
+ semillas \\
+ & Componentes del modelo (etapa de mejora) & Hiperparámetros de entrenamiento; índices MNDWI y
+ NDWI como canales; rama convolucional a resolución completa \\
+ & Configuración del sistema & Modelo seleccionado; flujo de obtención y procesamiento de
+ imágenes \\
+\addlinespace
+Dependiente & Exactitud de la segmentación & IoU de agua, IoU tolerante al borde, precisión,
+\ingles{recall}, mIoU; IoU y \ingles{recall} por segmento \\
+ & Generalización al Perú & Caída de IoU de Sen1Floods11 al Perú; proporción de la brecha cerrada \\
+ & Calibración & ECE (\%) \\
+ & Detección de errores & AUROC de la incertidumbre \\
+ & Desempeño del sistema & Requisitos funcionales cumplidos (\%); tiempo de procesamiento por
+ escena (min) \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia. Las unidades y escalas de cada indicador se definen en la
+Sección~\ref{sec:metodologia}.}
+\end{table}
+% fuente: docs/parcial/informe_parcial.pdf, Tabla 4; docs/sprint13_ablacion_slicing.md, sección 4.1.
+
+\section{Metodología}
+\label{sec:metodologia}
+
+\apartado{Diseño}
+
+La investigación tiene enfoque cuantitativo y sigue el método hipotético-deductivo: las hipótesis
+se fijaron antes de obtener los resultados y se contrastan con evidencia definida de antemano. Es
+una investigación aplicada, de desarrollo tecnológico. Usa conocimiento existente sobre
+segmentación y adaptación de dominio para resolver un problema concreto, el mapeo del agua en la
+costa norte del Perú, y entrega un sistema como producto.
+
+El nivel es explicativo. Se estudia el efecto del modelo y del método de adaptación sobre la
+calidad del mapeo, manipulando esos factores y manteniendo fijo lo demás. La causalidad que el
+diseño permite afirmar se limita a ese efecto, sobre estos datos. Las explicaciones de por qué un
+método funciona o falla se presentan como interpretación de los autores, apoyada en diagnósticos,
+y no como relaciones demostradas.
+
+El diseño es experimental para los objetivos primero y segundo. La variable independiente se
+manipula (arquitectura, esquema de entrenamiento, método de adaptación y tratamiento de la
+incertidumbre) y se mantienen fijos los datos, las particiones, las semillas, el preprocesamiento
+y la configuración congelada antes de la prueba. Las comparaciones son pareadas: todos los métodos
+se evalúan sobre los mismos recortes. Para el tercer objetivo, el diseño es una evaluación técnica
+frente a requisitos y un umbral de tiempo fijados de antemano. Las inferencias previstas son
+diferencias de IoU entre configuraciones con su intervalo de confianza; no se generalizan a otras
+regiones ni a otros sensores.
+
+El trabajo sigue una secuencia. Primero se comparan los modelos, después se elige uno con esa
+evidencia y, por último, se construye con él una aplicación que detecta el agua en imágenes
+nuevas. Los experimentos de los objetivos primero y segundo siguen el protocolo de tres niveles de
+la literatura de adaptación: el modelo sin adaptar, el modelo adaptado y el modelo entrenado con
+datos etiquetados del objetivo, que sirve de cota superior. El sistema se desarrolla de forma
+iterativa e incremental y se evalúa frente a requisitos fijados antes de implementarlo.
+
+\apartado{Datos e instrumentos}
+
+\rotulo{Población y muestra.} La población son las imágenes Sentinel-2 de nivel 1C de eventos de
+inundación. La unidad de análisis es el recorte de 512 × 512 píxeles, y las métricas se calculan
+sobre sus píxeles etiquetados. La muestra es no probabilística y tiene dos partes.
+
+\begin{itemize}
+\item Sen1Floods11, con sus particiones oficiales: 252 recortes de entrenamiento, 89 de validación
+y 90 de prueba. No se vuelve a dividir. Los 15 recortes de Bolivia no se usan.
+\item Un conjunto peruano construido en esta investigación: \num{1291} recortes de 2023 (753 de
+entrenamiento, 174 de validación, 172 de prueba y 192 de \ingles{buffer}) y 204 recortes de 2017,
+usados solo como prueba en otro evento. De estos últimos, la evaluación principal usa los 101 que
+no se superponen con ubicaciones de entrenamiento de 2023.
+% fuente: docs/entregable_semana14/data_card.md, secciones 3 y 4; docs/peru_data_card.md.
+\end{itemize}
+
+En el repositorio, las particiones peruanas se llaman \codigo{peru-train}, \codigo{peru-dev},
+\codigo{peru-test} y \codigo{peru-2017-test}; en este documento se nombran entrenamiento peruano,
+validación peruana, prueba de 2023 y prueba de 2017. Se incluyen los recortes dentro del área
+analizada por los mapas expertos, y se excluyen de las métricas los píxeles bajo nubes gruesas,
+sin datos o fuera de esa área. Para medir el tiempo del sistema se usarán las seis teselas que
+cubren el área analizada por UNOSAT.
+
+\rotulo{Fuentes.} Los datos son secundarios y públicos (Cuadro~\ref{cua:fuentes}). Las imágenes se
+descargan del ecosistema Copernicus Data Space, y las etiquetas peruanas se generan con reglas
+fijas a partir de los mapas de UNOSAT (2023) y de Copernicus EMS (2017), sin etiquetado manual
+propio. Ninguna fuente requirió autorización.
+
+\begin{cuadro}[htbp]
+\caption{Origen y condiciones de uso de los datos}
+\label{cua:fuentes}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}L{3.9cm}L{2.0cm}L{2.5cm}Y@{}}
+\toprule
+Datos & Origen & Condiciones de uso & Periodo & Limitaciones \\
+\midrule
+Sen1Floods11, etiquetas manuales, versión 1.1 & \citet{bonafilia_sen1floods11_2020} & Acceso
+público & 11 eventos & Ningún evento peruano \\
+\addlinespace
+Imágenes Sentinel-2 L1C del Perú & Copernicus Data Space & Datos Copernicus, libres & 22 de marzo
+y 1 de abril de 2023; 7 de abril de 2017 & Nubes; dos líneas base de procesamiento \\
+\addlinespace
+Mapas del ciclón Yaku & UNOSAT, producto FL20230321PER
+\citep{unosat_lambayequepiura22mar_2023,unosat_lambayequepiura1apr_2023} & CC BY-SA & Marzo y
+abril de 2023 & Preliminares, sin validación de campo \\
+\addlinespace
+Mapas del Niño Costero & Copernicus EMS, activación EMSR199 \citep{copernicus_emsr199_2017} &
+Datos Copernicus, libres & 23 al 30 de marzo de 2017 & Trazados sobre radar, de una a dos semanas
+antes de la imagen óptica \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia.}
+\end{cuadro}
+% fuente: docs/parcial/informe_parcial.pdf, Tabla 7; docs/peru_label_sources.md.
+
+\rotulo{Estructura.} Cada recorte tiene 13 bandas en números digitales (reflectancia × \num{10000}),
+de 512 × 512 píxeles a 10~m, en la proyección UTM zona 17 sur. Cada píxel de la etiqueta vale 1
+(agua), 0 (no agua) o −1 (ignorado); los ignorados no intervienen en la pérdida ni en las métricas.
+El Anexo~2 contiene el diccionario de datos. La Tabla~\ref{tab:particiones} muestra las
+particiones de 2023, y la Figura~\ref{fig:area}, el área de estudio.
+
+\begin{table}[htbp]
+\caption{Particiones del conjunto peruano de 2023}
+\label{tab:particiones}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Y*{6}{r}@{}}
+\toprule
+Partición & Recortes & Ubicaciones & Con agua & Agua (km²) & Seco (km²) & Ignorado \\
+\midrule
+Entrenamiento & 753 & 392 & 164 & 744 & \num{15278} & 18.8~\% \\
+Validación & 174 & 87 & 79 & 489 & \num{3442} & 13.8~\% \\
+Prueba & 172 & 90 & 63 & 366 & \num{3144} & 22.2~\% \\
+\ingles{Buffer} (sin uso) & 192 & 99 & 46 & 421 & \num{3796} & 16.2~\% \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia a partir de los manifiestos congelados. «Con agua»: recortes con más del
+1~\% de agua. «Ignorado»: proporción media de píxeles con etiqueta −1.}
+\end{table}
+% fuente: docs/entregable_semana14/data_card.md, sección 3 (docs/peru_data_card.md).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_area_estudio}
+\caption{Área de estudio y particiones espaciales del conjunto peruano}
+\label{fig:area}
+\nota{Elaboración propia.}
+\end{figure}
+
+\rotulo{Versión y trazabilidad.} El conjunto peruano (versión 1) se construyó el 12 de octubre de
+2026 y se congeló el 14 de octubre, antes de entrenar los modelos peruanos. Sus manifiestos fijan
+\num{2990} archivos con sumas de verificación SHA-256, y un programa comprueba cualquier copia
+contra ellos. El 23 de octubre de 2026 los datos se reconstruyeron desde cero en un segundo
+computador y coincidieron bit a bit. Una limitación de origen: UNOSAT no publicó la capa de
+extensión de agua del 1 de abril, por lo que la etiqueta de esa fecha combina la inundación del
+1 de abril con el agua preexistente del 22 de marzo.
+% fuente: docs/parcial/informe_parcial.pdf, sección 6.1; docs/peru_v1_checksums.txt.
+
+\rotulo{Instrumentos y calidad de los datos.} Los instrumentos son los programas del repositorio
+de la investigación, versionados con git. El control de calidad comprende las sumas de
+verificación de cada archivo, una revisión automática que compara cada etiqueta con el índice
+MNDWI y un programa que impide entrenar con recortes de validación o de prueba.
+
+\rotulo{Ética y permisos.} No se usan datos personales ni sensibles: las imágenes tienen 10~m de
+resolución y no permiten identificar personas, y los mapas de referencia son productos públicos.
+Se respetan las licencias, con atribución a Copernicus y a UNOSAT; las etiquetas derivadas de los
+mapas de UNOSAT heredan su licencia CC BY-SA. Los mapas que genera el sistema son resultados de
+investigación y no deben usarse para decidir sobre una emergencia sin la revisión de un
+especialista.
+
+\apartado{Procedimiento y evaluación}
+
+\rotulo{Etapas.} El estudio se desarrolló en siete etapas: (1) reproducción del estado del arte en
+Sen1Floods11 y análisis exploratorio de los datos; (2) construcción del conjunto peruano y
+definición del protocolo y de las hipótesis; (3) entrenamiento con datos peruanos, análisis de
+errores en la validación, adaptación de dominio y calibración; (4) congelamiento de las
+configuraciones y evaluación única en las particiones de prueba; (5) desarrollo del sistema;
+(6) mejora de los modelos a partir de los errores medidos, con ablaciones controladas, y
+(7) redacción y cierre.
+
+\rotulo{Preprocesamiento y control de fuga de información.} Las imágenes peruanas se llevan a la
+misma escala y al mismo orden de bandas que Sen1Floods11, y cada modelo usa su normalización
+oficial. Para que las imágenes de 2023 sean comparables con las anteriores a 2022 se retira el
+desplazamiento de +\num{1000} que introdujo la línea base de procesamiento 04.00. La regla de nube
+gruesa es fija: B02 > \num{4500} y B11 < 1.15 · B02, dilatada cinco píxeles. El
+Cuadro~\ref{cua:fuga} resume con qué datos se ajusta cada operación y a cuáles se aplica.
+% fuente: docs/parcial/informe_parcial.pdf, sección 6.4 y Tabla 9.
+
+\begin{cuadro}[htbp]
+\caption{Datos con que se ajusta cada operación y datos a los que se aplica}
+\label{cua:fuga}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}L{5.2cm}Y@{}}
+\toprule
+Operación & Se ajusta con & Se aplica a \\
+\midrule
+Desplazamiento radiométrico y normalización de entrada & Nada: valores fijos & Todas las
+particiones \\
+Reglas de etiquetado y de nube gruesa & Nada: reglas fijas & Todas las particiones peruanas \\
+Pesos del modelo & Entrenamiento del esquema correspondiente & Validación y prueba \\
+Igualación de histogramas, FDA, AdaBN y pseudoetiquetas & Imágenes de entrenamiento peruanas, sin
+etiquetas, y entrenamiento de Sen1Floods11 & Entrenamiento de Sen1Floods11 o imágenes peruanas en
+la inferencia \\
+Tasa de aprendizaje y mejor época de los modelos de origen & Validación de Sen1Floods11 & --- \\
+Mejor época de los modelos peruanos, método de adaptación por modelo y decisiones de la etapa de
+mejora & Validación peruana, con etiquetas & --- \\
+Temperatura de calibración & Validación de Sen1Floods11 & Validación y prueba peruanas \\
+Evaluación final & Nada: configuración congelada & Pruebas, una sola vez \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia.}
+\end{cuadro}
+
+Los métodos de adaptación se ajustan sin etiquetas peruanas: el programa que carga las 753
+imágenes de entrenamiento solo conoce sus rutas y produce un error si se intenta abrir un archivo
+de etiquetas. Su selección, en cambio, sí usó la validación peruana etiquetada. El procedimiento
+completo, por tanto, no prescinde de etiquetas locales.
+
+\rotulo{Particiones y validación.} La validación es de tipo \ingles{holdout} con particiones
+fijas: las oficiales en Sen1Floods11 y una partición por bloques espaciales en el Perú,
+complementada con una prueba en otro evento (Cuadro~\ref{cua:particiones_uso}). La partición
+peruana se hizo por bloques de 4 × 4 recortes, de unos 20~km. Una ubicación pertenece a la misma
+partición en las dos fechas, y los recortes de entrenamiento que tocan uno de validación o de
+prueba se apartaron como \ingles{buffer}. No se usa validación cruzada: Sen1Floods11 no se vuelve
+a dividir para que los resultados sean comparables con los publicados, y repetir cada
+configuración en varias particiones de bloques peruanos multiplicaría el costo de GPU. El plan
+preveía la validación cruzada por zonas solo si el conjunto peruano tenía menos de 30 recortes con
+agua, y no fue el caso: la validación tiene 79 y la prueba, 63.
+% fuente: docs/parcial/informe_parcial.pdf, sección 7.2.
+
+\begin{cuadro}[htbp]
+\caption{Particiones y uso permitido}
+\label{cua:particiones_uso}
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}L{4.1cm}L{2.7cm}Y@{}}
+\toprule
+Conjunto & Criterio de separación & Tamaño y periodo & Uso permitido \\
+\midrule
+Sen1Floods11, entrenamiento & Partición oficial & 252 recortes & Entrenar los modelos de origen \\
+Sen1Floods11, validación & Partición oficial & 89 recortes & Elegir la tasa de aprendizaje y la
+mejor época; ajustar la temperatura \\
+Sen1Floods11, prueba & Partición oficial & 90 recortes & Evaluación única \\
+Perú, entrenamiento & Bloques espaciales de 4 × 4 recortes & 753 recortes; 2023 & Entrenar los
+modelos peruanos; ajustar la adaptación sin leer las etiquetas \\
+Perú, validación & Bloques espaciales, separados por \ingles{buffer} & 174 recortes; 2023 & Elegir
+la mejor época y el método de adaptación; análisis de errores; decisiones de la etapa de mejora \\
+Perú, prueba & Bloques espaciales, separados por \ingles{buffer} & 172 recortes; 2023 & Evaluación
+única \\
+Perú, \ingles{buffer} & Recortes de entrenamiento que tocan uno de evaluación & 192 recortes;
+2023 & Ninguno \\
+Perú 2017, prueba & Otro evento; sin contacto con ubicaciones de entrenamiento de 2023 & 101
+recortes (204 en total); 2017 & Evaluación única \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia.}
+\end{cuadro}
+% fuente: docs/parcial/informe_parcial.pdf, Tabla 11.
+
+Las configuraciones elegidas se congelaron en un archivo versionado, con la suma de verificación
+de cada punto de control. El programa de evaluación se niega a procesar una partición de prueba si
+la configuración no está congelada, si un punto de control no coincide con su suma, si hay cambios
+sin registrar en el código o si la predicción ya existe.
+
+\rotulo{\ingles{Baseline} y variantes.} El \ingles{baseline} mínimo es un umbral del índice MNDWI,
+sin aprendizaje. El \ingles{baseline} sólido es la U-Net entrenada en Sen1Floods11 y aplicada al
+Perú sin adaptar, que es lo que se obtendría hoy ante una inundación nueva. Las variantes cambian
+un factor por vez (Cuadro~\ref{cua:variantes}). Los controles comunes son los datos y las
+particiones, el decodificador, la pérdida de Dice, el optimizador AdamW, la parada temprana con
+paciencia de 20 épocas y las semillas 0, 1 y 2. La Tabla~\ref{tab:config_modelos} detalla la
+configuración de los tres modelos; los dos fundacionales se ajustan por completo, codificador
+incluido.
+
+\begin{cuadro}[htbp]
+\caption{\textit{Baseline} y variantes de la comparación}
+\label{cua:variantes}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{0.7cm}L{3.8cm}L{4.4cm}Y@{}}
+\toprule
+ID & Modelo o configuración & Diferencia frente al \ingles{baseline} & Hipótesis de cambio \\
+\midrule
+B0 & Umbral de MNDWI & Sin aprendizaje & Referencia mínima \\
+B1 & U-Net (ResNet-34) entrenada en Sen1Floods11, sin adaptar & Ninguna & Referencia sin
+adaptación \\
+V1 & U-Net con igualación de histogramas en el entrenamiento & Las imágenes de entrenamiento se
+llevan a la distribución de brillo peruana & Si el problema es el brillo del suelo seco, igualar
+las distribuciones elimina los falsos positivos \\
+V2 & U-Net con FDA en el entrenamiento & Se transfiere la amplitud de baja frecuencia de una
+imagen peruana & Transferir solo el estilo global conserva la estructura de la imagen \\
+V3 & U-Net con AdaBN & Se recalculan las estadísticas de normalización con imágenes peruanas &
+Corregir las estadísticas internas basta, sin reentrenar \\
+V4 & U-Net o TerraMind con autoentrenamiento & Pseudoetiquetas peruanas con un maestro de media
+móvil & El modelo aprende del propio dominio objetivo \\
+V5 & TerraMind v1-B, sin adaptar y con alineación & Codificador Transformer preentrenado & El
+preentrenamiento geoespacial reduce la caída de IoU \\
+V6 & Prithvi-EO-2.0 300M, sin adaptar y con alineación & Codificador Transformer preentrenado;
+seis bandas & El preentrenamiento geoespacial reduce la caída de IoU \\
+R1 & Los tres modelos entrenados con datos etiquetados del Perú & Usa etiquetas peruanas & Cota
+superior \\
+R2 & Los tres modelos con ajuste fino desde Sen1Floods11 & Pesos iniciales de origen & Partir de
+Sen1Floods11 ayuda al entrenamiento peruano \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia.}
+\end{cuadro}
+% fuente: docs/parcial/informe_parcial.pdf, Tabla 12.
+
+\begin{table}[htbp]
+\caption{Configuración de los modelos}
+\label{tab:config_modelos}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}YYY@{}}
+\toprule
+ & U-Net & TerraMind v1-B & Prithvi-EO-2.0 300M \\
+\midrule
+Codificador & ResNet-34 (ImageNet) & ViT multimodal & ViT, preentrenado con imágenes HLS \\
+Bandas de entrada & 13 bandas L1C & 13 bandas L1C & B2, B3, B4, B8A, B11 y B12 \\
+Decodificador & U-Net & U-Net & U-Net \\
+Tamaño de lote & 8 & 8 & 4 \\
+Decaimiento de pesos & 0.05 & 0.01 & 0.1 \\
+Tasa de aprendizaje, origen & 3 × 10\textsuperscript{−4} & 5 × 10\textsuperscript{−5} &
+1 × 10\textsuperscript{−4} \\
+Tasa de aprendizaje, Perú & 1 × 10\textsuperscript{−4} & 2 × 10\textsuperscript{−5} &
+1 × 10\textsuperscript{−4} \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia a partir de los archivos de configuración de cada corrida.}
+\end{table}
+% fuente: docs/parcial/informe_parcial.pdf, Tabla 13; configs/*.yaml.
+
+\rotulo{Métricas.} La métrica primaria es el IoU de agua, agregado sobre todos los píxeles
+etiquetados de la partición, como proporción. La predicción es agua si su probabilidad supera 0.5,
+sin ajustar el umbral. Se prefiere a la exactitud porque el agua es minoritaria: un modelo que no
+detectara agua tendría una exactitud alta. Las métricas secundarias son la precisión, el
+\ingles{recall} y el mIoU; el ECE, en porcentaje, con 15 intervalos de igual ancho, sobre todos
+los píxeles y a 10 píxeles o menos del borde del agua, y el AUROC de detección de errores.
+
+\rotulo{Análisis estadístico.} Cada resultado se informa como media ± desviación estándar sobre
+tres semillas. Las comparaciones usan diferencias pareadas con intervalos de confianza al 95~\%
+por remuestreo de recortes (\num{2000} réplicas). El remuestreo cuantifica la variación por
+recortes; no remuestrea las semillas ni corrige la dependencia espacial entre recortes vecinos.
+Para el ECE y el AUROC no se calcularon intervalos. Una diferencia se considera detectada si su
+intervalo excluye el cero. Si lo incluye, se informa que no se distingue de cero, sin afirmar
+equivalencia.
+
+\rotulo{Criterios de contrastación.} Cada hipótesis específica se divide en afirmaciones que se
+contrastan por separado (Cuadro~\ref{cua:afirmaciones}). Una afirmación se confirma cuando la
+evidencia cumple el criterio en la dirección prevista, y se refuta cuando va en la dirección
+contraria con un intervalo que excluye el cero.
+
+\begin{cuadro}[htbp]
+\caption{Afirmaciones que se contrastan, métricas y criterios}
+\label{cua:afirmaciones}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{0.6cm}L{4.6cm}L{3.6cm}Y@{}}
+\toprule
+N.º & Afirmación & Métrica & Criterio \\
+\midrule
+1a & En Sen1Floods11 no se detecta una diferencia entre los modelos fundacionales y la U-Net &
+Diferencia pareada de IoU de agua en la prueba & El intervalo de confianza al 95~\% incluye el
+cero \\
+1b & En el Perú, los modelos fundacionales pierden menos IoU que la U-Net & Diferencia entre las
+caídas de IoU de Sen1Floods11 al Perú & Intervalo al 95~\% por encima de cero \\
+2a & Los errores se concentran en pocas condiciones (bordes de nubes, vegetación inundada, terreno
+desértico o costero) & Proporción de errores y de píxeles por condición & Proporción de errores de
+al menos el doble de la de píxeles (criterio fijado después de ver la validación) \\
+2b & La adaptación mejora al modelo sin adaptar, sin llegar al modelo entrenado en el Perú &
+Diferencias pareadas de IoU de agua en la prueba & Intervalo por encima de cero frente al modelo
+sin adaptar, y por debajo de cero frente al entrenado en el Perú \\
+2c & Los modelos son sobreconfiados; la temperatura y los ensambles reducen el ECE; la
+incertidumbre permite detectar errores & Temperatura ajustada, ECE y AUROC & Temperatura mayor que
+1; ECE menor que el del modelo individual; AUROC mayor que 0.5 \\
+3 & El sistema cumple sus requisitos y procesa una escena en un tiempo adecuado & Requisitos RF1 a
+RF7 cumplidos; tiempo por tesela & 7 de 7 requisitos; mediana de tres repeticiones de 15 minutos o
+menos en cada una de las seis teselas \\
+\bottomrule
+\end{tabularx}
+\nota{Elaboración propia. La afirmación 1a no fija un margen de equivalencia: un intervalo que
+incluye el cero solo indica que no se detectó una diferencia. El umbral de 15 minutos es un
+requisito operativo fijado por los autores.}
+\end{cuadro}
+% fuente: docs/parcial/informe_parcial.pdf, Tabla 10; docs/system_evaluation_protocol.md.
+
+\rotulo{Evaluación del sistema.} Los requisitos funcionales son siete: seleccionar un evento o una
+fecha y un área (RF1); obtener la imagen Sentinel-2 (RF2); generar el mapa de probabilidad de agua
+con el ensamble de tres semillas (RF3); mostrar la incertidumbre y las zonas no observadas (RF4);
+superponer el mapa de referencia y mostrar las métricas de concordancia (RF5); calcular el área
+inundada por fecha (RF6), y exportar los mapas en GeoTIFF y GeoJSON (RF7). El protocolo de tiempo
+se fijó el 17 de octubre de 2026, antes de implementar el sistema: seis teselas del 22 de marzo de
+2023, tres repeticiones por tesela con la caché vacía, en una versión etiquetada del código, y el
+cronómetro corre desde que el servidor recibe la solicitud hasta que los mapas de la tesela quedan
+escritos. La hipótesis se cumple si la mediana de las tres repeticiones es de 15 minutos o menos
+en cada una de las seis teselas.
+% fuente: docs/system_evaluation_protocol.md, secciones 2 y 3.
+
+\rotulo{Etapa de mejora.} Las acciones de mejora se plantearon como ablaciones: en cada una cambia
+un solo componente, todo lo demás queda igual y se entrena con tres semillas. La regla de adopción
+se registró antes de correr cada experimento. Una variante se adopta solo si la media de sus tres
+semillas en la validación peruana supera a la de su referencia en más de la variación medida entre
+corridas idénticas y en más del doble de la mayor desviación estándar entre semillas de los dos
+grupos. Los segmentos (franja del borde, tamaño del cuerpo de agua, contraste) explican el
+resultado, pero no deciden. Ninguna partición de prueba interviene en esta etapa.
+% fuente: docs/plan_mejora_sprint.md, sección 4; docs/sprint13_ablacion_slicing.md, sección 4.3.
+
+\apartado{Validez y reproducibilidad}
+
+El Cuadro~\ref{cua:objetivos} vincula cada objetivo con su evidencia, y la matriz de consistencia
+(Anexo~1) recoge la cadena completa, del problema al indicador. Las amenazas a la validez que se
+identificaron, y los controles aplicados, son los siguientes.
+
+\begin{itemize}
+\item \rotulo{Tamaño de la muestra.} Hay tres semillas por configuración, una sola partición
+espacial y dos eventos de una misma región. Los intervalos de cada fila son amplios porque pocos
+recortes grandes concentran buena parte del agua; por eso las conclusiones se apoyan en
+diferencias pareadas.
+\item \rotulo{Contaminación.} Las pruebas se evaluaron una sola vez, con configuraciones
+congeladas. Queda una dependencia: 57 de los 101 recortes de 2017 ocupan la misma celda que un
+recorte de validación de 2023, de modo que la prueba de 2017 es una prueba en otro evento, no en
+otra región.
+% fuente: docs/parcial/informe_parcial.pdf, sección 7.2.
+\item \rotulo{Sesgos de las etiquetas.} Las etiquetas de 2023 son preliminares. Las de 2017
+conservan solo los píxeles en que el mapa de EMS y el índice MNDWI concuerdan, de modo que sus
+métricas pueden ser optimistas y miden sobre todo el \ingles{recall} del agua evidente. Esta
+salvedad vale para todos los resultados de 2017 de este documento.
+\item \rotulo{Sesgo de selección.} Los bloques de validación y de prueba se sortearon solo entre
+bloques con agua, por lo que tienen más agua que una tesela completa y su IoU no se extrapola sin
+más a escenas completas. Las cifras de la validación son, además, optimistas, porque con ella se
+eligieron los modelos.
+\item \rotulo{Reproducibilidad numérica.} El entrenamiento en GPU con precisión mixta no se
+reproduce bit a bit. La variación entre corridas idénticas se midió y se usa como umbral en la
+etapa de mejora (Sección~\ref{sec:m1}).
+\item \rotulo{Generalización.} Los resultados no se extienden sin más a otras regiones, sensores o
+eventos.
+\end{itemize}
+
+Cada corrida guarda su configuración resuelta, sus métricas por época y un archivo con el
+\ingles{commit}, el estado del árbol de trabajo, el dispositivo y las versiones. El registro de
+corridas (\ruta{docs/EXPERIMENT_LOG.md}) anota cada corrida y evaluación con su archivo de
+resultados, y el de decisiones metodológicas (\ruta{docs/METHODS_NOTES.md}) anota el porqué, las
+alternativas descartadas y las correcciones. El repositorio, las versiones, los comandos y el
+registro de corridas se detallan en el Anexo~2.

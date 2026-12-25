@@ -1,0 +1,60 @@
+% Introducción: prosa continua, sin subsecciones numeradas (plantilla; WRITING_RULES, sección 3).
+
+\seccionfrontal{Introducción}
+
+Las lluvias intensas asociadas al calentamiento anómalo del mar inundan cada cierto tiempo la
+costa norte del Perú. El Niño Costero de 2017 dejó \num{285453} damnificados en todo el país,
+según los datos del Instituto Nacional de Defensa Civil procesados al 4 de julio de ese año
+\citep[p.~13]{indeci_compendio_2017}, y el episodio asociado al ciclón Yaku, en marzo de 2023,
+\num{107780} damnificados en ocho departamentos \citep[Tabla~6, p.~86]{indeci_compendio_2024}.
+% fuente: docs/parcial/informe_parcial.pdf, sección 1.1 (INDECI 2017, p. 13; INDECI 2024, Tabla 6, p. 86).
+En las dos emergencias, la extensión del agua se delimitó a mano sobre imágenes de satélite y se
+publicó días después, como producto preliminar.
+
+Los modelos de aprendizaje profundo pueden hacer esa delimitación de forma automática. El problema
+es que los modelos disponibles se entrenaron con inundaciones de otras regiones, y el desierto
+costero peruano no se parece a ellas: su suelo seco es mucho más brillante. Un modelo entrenado
+con el conjunto internacional Sen1Floods11 y aplicado tal cual a Piura y a Lambayeque marca como
+agua parte del desierto. A esa pérdida de exactitud se suma otra menos visible, la de la
+calibración: la probabilidad que el modelo asigna a cada píxel deja de corresponder a su
+frecuencia de acierto, y el mapa pierde valor para quien debe decidir con él.
+
+Esta investigación se propuso desarrollar un sistema de análisis satelital de inundaciones para
+el Perú que entregue, a partir de una imagen Sentinel-2, el mapa del agua y el de su
+incertidumbre. El trabajo siguió una secuencia de tres pasos. Primero se compararon tres modelos
+de segmentación: una U-Net, como referencia convolucional, y dos modelos fundacionales
+geoespaciales, TerraMind v1-B y Prithvi-EO-2.0 300M. Después, con esa evidencia, se eligió el
+modelo del sistema. Por último, se construyó con él una aplicación web que procesa teselas
+completas. La comparación de modelos, por tanto, no es el fin del trabajo sino el medio para
+decidir qué modelo usa la aplicación.
+
+Como no se identificó un conjunto público de imágenes ópticas peruanas con etiquetas de
+inundación, se construyó uno a partir de los mapas expertos de UNOSAT (2023) y de Copernicus EMS
+(2017), con reglas fijas y sin etiquetado manual. Sobre esos datos se evaluaron tres esquemas de
+entrenamiento y varios métodos de adaptación de dominio que no usan datos etiquetados del Perú,
+se midió la calibración de las probabilidades y se analizó en qué condiciones se concentran los
+errores. Cada configuración se entrenó con tres semillas, y las particiones de prueba se
+evaluaron una sola vez, con las configuraciones congeladas de antemano.
+
+En la segunda mitad del semestre, el trabajo se concentró en mejorar los modelos a partir de sus
+errores medidos. Se probaron tres acciones: una búsqueda bayesiana de hiperparámetros, la
+incorporación de índices espectrales de agua como canales de entrada y una rama convolucional a
+resolución completa para los modelos fundacionales. Las dos primeras no mejoraron los resultados
+y así se informa. La tercera aumentó el IoU de agua de los dos modelos fundacionales, y sus
+resultados por segmento apuntan a que la ventaja que la U-Net tenía en la validación provenía de
+la resolución de su salida y no de su codificador.
+
+El aporte de la investigación es triple. Entrega un conjunto de datos peruano reproducible, con
+particiones espaciales y sumas de verificación. Aporta una comparación controlada de modelos
+fundacionales y convolucionales en la costa árida peruana, que incluye la adaptación sin datos
+etiquetados locales, la calibración y un análisis por segmentos que localiza el error en el borde
+del agua. Y entrega una aplicación que integra el modelo elegido y que ya procesa imágenes
+reales, aunque su evaluación formal no se ha completado.
+
+El documento sigue la estructura de la plantilla de tesis de maestría de investigación. El
+Capítulo~I presenta el protocolo: el problema, los objetivos, las hipótesis, las variables y la
+metodología. El Capítulo~II reúne los antecedentes, las bases teóricas y la definición de
+términos. El Capítulo~III expone los resultados en el orden en que se obtuvieron durante el
+semestre, los discute y contrasta las hipótesis. El Capítulo~IV contiene las conclusiones y las
+recomendaciones. Los anexos incluyen la matriz de consistencia, el avance por semana del curso,
+las tarjetas de modelo y de datos y la evidencia de reproducibilidad.

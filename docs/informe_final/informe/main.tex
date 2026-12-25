@@ -1,0 +1,91 @@
+% Informe final del curso Proyecto de Investigación II (semana 15), con la estructura de la
+% plantilla de tesis de maestría de investigación de la EPG-UNI
+% (docs/Plantilla_Tesis_Maestria_UNI_Investigacion.docx).
+%
+% Compilar:  latexmk -xelatex main.tex      (TeX Live u Overleaf, compilador XeLaTeX)
+%            tectonic main.tex              (Tectonic)
+%
+% Cada cifra lleva un comentario «% fuente:» con el archivo del repositorio del que proviene.
+
+\documentclass[12pt,a4paper,oneside]{report}
+\input{preambulo}
+
+\newcommand{\titulotesis}{Sistema de análisis satelital de inundaciones basado en modelos de
+segmentación profunda para el mapeo de áreas inundadas en el Perú}
+
+\hypersetup{pdftitle={\titulotesis},pdfauthor={Gerson Andre Garrido Mansilla; Renzo Elvis Cerron Tome}}
+
+\begin{document}
+
+% ============================ Carátula ============================
+\begin{titlepage}
+\centering
+\setstretch{1.0}
+\vspace*{0.2cm}
+{\fuenteuni\fontsize{21}{26}\selectfont UNIVERSIDAD NACIONAL DE INGENIERÍA\par}
+\vspace{0.35cm}
+{\fontsize{16}{20}\selectfont\bfseries UNIDAD DE POSGRADO DE LA FACULTAD\\
+DE INGENIERÍA INDUSTRIAL Y DE SISTEMAS\par}
+\vspace{0.9cm}
+\includegraphics[width=6.0cm]{escudo_uni}\par
+\vspace{0.9cm}
+{\fontsize{14}{19}\selectfont\bfseries TESIS\\[2pt]
+«SISTEMA DE ANÁLISIS SATELITAL DE INUNDACIONES BASADO EN MODELOS DE SEGMENTACIÓN PROFUNDA
+PARA EL MAPEO DE ÁREAS INUNDADAS EN EL PERÚ»\par}
+\vspace{0.8cm}
+{\fontsize{12}{16}\selectfont PARA OBTENER EL GRADO ACADÉMICO DE\\
+MAESTRO EN CIENCIAS CON MENCIÓN EN:\\
+INTELIGENCIA ARTIFICIAL\par}
+\vspace{0.8cm}
+{\fontsize{12}{16}\selectfont\bfseries ELABORADA POR:\par
+\vspace{0.3cm}
+GERSON ANDRE GARRIDO MANSILLA\\
+RENZO ELVIS CERRON TOME\par
+\vspace{0.6cm}
+ASESOR:\par}
+\vspace{0.3cm}
+{\fontsize{14}{18}\selectfont\bfseries (POR ASIGNAR)\par}
+\vfill
+{\fontsize{14}{18}\selectfont\bfseries LIMA, PERÚ\par}
+\vspace{0.2cm}
+{\fontsize{12}{16}\selectfont\bfseries 2026\par}
+\end{titlepage}
+\setcounter{page}{2}
+
+% ============================ Preliminares ============================
+\input{secciones/00_preliminares}
+
+\seccionfrontal{Índice de contenidos}
+\imprimirindice{toc}
+
+\seccionfrontal{Lista de tablas, ilustraciones y cuadros}
+\subtitulolista{Tablas}
+\imprimirindice{lot}
+\subtitulolista{Ilustraciones}
+\imprimirindice{lof}
+\subtitulolista{Cuadros}
+\imprimirindice{loc}
+
+\input{secciones/01_resumen}
+\input{secciones/02_introduccion}
+
+% ============================ Capítulos ============================
+\input{secciones/cap1_protocolo}
+\input{secciones/cap2_marco_teorico}
+\input{secciones/cap3_1_resultados}
+\input{secciones/cap3_2_discusion}
+\input{secciones/cap3_3_contrastacion}
+\input{secciones/cap4_conclusiones}
+
+% ============================ Referencias ============================
+\seccionfrontal{REFERENCIAS}
+\begin{spacing}{2.0}
+\raggedright
+\bibliographystyle{apacite}
+\bibliography{referencias}
+\end{spacing}
+
+% ============================ Anexos ============================
+\input{secciones/anexos}
+
+\end{document}
